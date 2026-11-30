@@ -53,6 +53,12 @@ class ProjectSubmission(models.Model):
         blank=True,
         limit_choices_to={"role": StakeholderUser.Role.MENTOR},
     )
+    authorized_recruiters = models.ManyToManyField(
+        StakeholderUser,
+        blank=True,
+        related_name="shared_submissions",
+        limit_choices_to={"role": StakeholderUser.Role.RECRUITER},
+    )
     offer = models.ForeignKey(
         InternshipOffer,
         on_delete=models.PROTECT,

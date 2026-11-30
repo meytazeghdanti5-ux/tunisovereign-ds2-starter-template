@@ -23,6 +23,10 @@ from tunisovereign_core.api_rest import (
 from django.contrib import admin
 from django.http import JsonResponse
 from django.urls import path
+from django.views.decorators.csrf import csrf_exempt
+
+from tunisovereign_core.graphql_views import RecruiterGraphQLView
+from tunisovereign_core.schema_graphql import schema
 
 
 def health(request):
@@ -36,9 +40,20 @@ urlpatterns = [
     path("api/token/", TokenObtainPairView.as_view(), name="token_obtain_pair"),
     path("api/token/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
     path("api/submissions/", ProjectSubmissionCreateView.as_view(), name="project-submission-create"),
-        path(
+    path(
         "api/submissions/<str:reference>/reviews/",
         SkillReviewCreateView.as_view(),
         name="skill-review-create",
+    ),
+    path(
+        "graphql/",
+        csrf_exempt(
+            RecruiterGraphQLView.as_view(
+                schema=schema,
+                graphql_ide=None,
+                allow_queries_via_get=False,
+            )
+        ),
+        name="graphql",
     ),
 ] 
