@@ -47,6 +47,7 @@ classDiagram
 ```mermaid
 sequenceDiagram
     actor E as Étudiante
+    actor A as Administration universitaire
     actor M as Mentor
     actor R as Recruteur
     participant D as Django
@@ -57,7 +58,10 @@ sequenceDiagram
     D->>P: Enregistre la soumission au nom de l’étudiante
     D-->>E: 201 Created avec la référence SUB-…
 
-    Note over D,P: Pour la démo, le mentor est affecté et le dossier est partagé via le shell Django.
+    A->>D: PATCH /api/submissions/{reference}/access/ avec JWT
+    D->>D: Vérifie le rôle UNIVERSITY_ADMIN et les comptes choisis
+    D->>P: Affecte le mentor et enregistre les accès recruteurs
+    D-->>A: 200 OK avec les accès mis à jour
 
     M->>D: POST /api/submissions/{reference}/reviews/ avec JWT
     D->>P: Vérifie l’affectation et les règles de validation
