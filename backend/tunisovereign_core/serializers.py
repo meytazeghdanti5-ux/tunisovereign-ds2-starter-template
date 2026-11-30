@@ -1,7 +1,11 @@
+from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework import serializers
 
-from .models import InternshipOffer, ProjectSubmission, Skill, SkillReview
 
+from .models import InternshipOffer, ProjectSubmission, Skill, SkillReview,StakeholderUser
+
+from django.contrib.auth.password_validation import validate_password
+from django.core.exceptions import ValidationError as DjangoValidationError
 
 class SkillSerializer(serializers.ModelSerializer):
     class Meta:
@@ -40,3 +44,32 @@ class ProjectSubmissionSerializer(serializers.ModelSerializer):
         model = ProjectSubmission
         fields = ("reference", "offer", "repository_url", "created_at", "skill_reviews")
         read_only_fields = ("reference", "created_at")
+class StudentRegistrationSerializer(serializers.ModelSerializer):
+    password = serializers.CharField(write_only=True, trim_whitespace=False)
+
+    class Meta:
+        model = StakeholderUser
+        fields = ("username", "password", "role")
+        read_only_fields = ("role",)
+
+    def validate(self, attrs):
+        student = StakeholderUser(username=attrs["username"])
+        try:
+            validate_password(attrs["password"], user=student)
+        except DjangoValidationError as error:
+            raise serializers.ValidationError(
+                {"password": error.messages}
+            ) from error
+        return attrs
+
+    def create(self, validated_data):
+        return StakeholderUser.objects.create_user(
+            **validated_data,
+            role=StakeholderUser.Role.STUDENT,
+        )
+class TuniSkillTokenObtainPairSerializer(TokenObtainPairSerializer):
+    @classmethod
+    def get_token(cls, user):
+        token = super().get_token(user)
+        token["role"] = user.role
+        return token

@@ -6,11 +6,13 @@ from rest_framework.exceptions import ValidationError
 from rest_framework.generics import CreateAPIView, ListAPIView, ListCreateAPIView
 from rest_framework.permissions import BasePermission, IsAuthenticated
 
+from rest_framework.permissions import AllowAny, BasePermission, IsAuthenticated
 from .models import InternshipOffer, ProjectSubmission, SkillReview, StakeholderUser
 from .serializers import (
     InternshipOfferSerializer,
     ProjectSubmissionSerializer,
     SkillReviewSerializer,
+    StudentRegistrationSerializer,
 )
 
 class InternshipOfferListView(ListAPIView):
@@ -77,3 +79,6 @@ class SkillReviewCreateView(CreateAPIView):
             })
 
         serializer.save(submission=submission, reviewer=self.request.user)
+class StudentRegistrationView(CreateAPIView):
+    permission_classes = [AllowAny]
+    serializer_class = StudentRegistrationSerializer
