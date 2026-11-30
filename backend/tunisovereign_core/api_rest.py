@@ -3,7 +3,12 @@ from uuid import uuid4
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from rest_framework.exceptions import ValidationError
-from rest_framework.generics import CreateAPIView, ListAPIView, ListCreateAPIView
+from rest_framework.generics import (
+    CreateAPIView,
+    ListAPIView,
+    ListCreateAPIView,
+    UpdateAPIView,
+)
 from rest_framework.permissions import BasePermission, IsAuthenticated
 
 from rest_framework.permissions import AllowAny, BasePermission, IsAuthenticated
@@ -13,6 +18,7 @@ from .serializers import (
     ProjectSubmissionSerializer,
     SkillReviewSerializer,
     StudentRegistrationSerializer,
+    SubmissionAccessSerializer,
 )
 
 class InternshipOfferListView(ListAPIView):
@@ -82,3 +88,23 @@ class SkillReviewCreateView(CreateAPIView):
 class StudentRegistrationView(CreateAPIView):
     permission_classes = [AllowAny]
     serializer_class = StudentRegistrationSerializer
+class IsUniversityAdmin(BasePermission):
+    def has_permission(self, request, view):
+        return (
+            request.user.is_authenticated
+            and request.user.role == StakeholderUser.Role.UNIVERSITY_ADMIN
+        )
+
+
+class SubmissionAccessUpdateView(UpdateAPIView):
+    permission_classes = [IsUniversityAdmin]
+    serializer_class = SubmissionAccessSerializer
+    lookup_field = "reference"
+    http_method_names = ["patch", "options"]
+
+    @transaction.atomic
+    def patch(self, request, *args, **kwargs):
+        return super().patch(request, *args, **kwargs)
+
+    def get_queryset(self):
+        return ProjectSubmission.objects.select_for_update()

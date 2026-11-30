@@ -20,6 +20,7 @@ from tunisovereign_core.api_rest import (
     ProjectSubmissionCreateView,
     SkillReviewCreateView,
     StudentRegistrationView,
+    SubmissionAccessUpdateView,
 )
 from django.contrib import admin
 from django.http import JsonResponse
@@ -58,4 +59,9 @@ urlpatterns = [
         name="graphql",
     ),
     path("api/auth/register/", StudentRegistrationView.as_view(), name="student-register"),
+        path(
+        "api/submissions/<str:reference>/access/",
+        SubmissionAccessUpdateView.as_view(),
+        name="submission-access-update",
+    ),
 ] 

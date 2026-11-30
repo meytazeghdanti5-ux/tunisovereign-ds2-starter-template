@@ -73,3 +73,26 @@ class TuniSkillTokenObtainPairSerializer(TokenObtainPairSerializer):
         token = super().get_token(user)
         token["role"] = user.role
         return token
+class SubmissionAccessSerializer(serializers.ModelSerializer):
+    mentor = serializers.SlugRelatedField(
+        slug_field="username",
+        queryset=StakeholderUser.objects.filter(
+            role=StakeholderUser.Role.MENTOR,
+            is_active=True,
+        ),
+        required=False,
+        allow_null=True,
+    )
+    authorized_recruiters = serializers.SlugRelatedField(
+        slug_field="username",
+        queryset=StakeholderUser.objects.filter(
+            role=StakeholderUser.Role.RECRUITER,
+            is_active=True,
+        ),
+        many=True,
+        required=False,
+    )
+
+    class Meta:
+        model = ProjectSubmission
+        fields = ("mentor", "authorized_recruiters")
