@@ -1,0 +1,50 @@
+[
+  {
+    "thread_id": "demo-1",
+    "case": "Cas 1 : le mentor valide SQL (9/10)",
+    "decision": "issue",
+    "credential_id": "VC-001",
+    "trace": [
+      "audit: ASSESS-001 -> tests 9/10 (90%), constats graves: 0",
+      "contexte: étape audit -> SKILL.md de python_ast_architecture_auditor chargé (914 caractères)",
+      "contexte: étape compare -> SKILL.md de job_market_skill_gap_analyzer chargé (861 caractères)",
+      "mcp resource skills://job/JOB-BI-001 -> exigences ['python', 'sql', 'power_bi']",
+      "mcp tool match_evidence -> couvertes=['python', 'sql'] manquantes=['power_bi']",
+      "question d'oral (template): Pourquoi as-tu utilisé LEFT JOIN dans cette requête ?",
+      "explication darja (template): Aandek preuves fi: python, sql. Mazelt lazmek twarri: power_bi.",
+      "revue reçue: {'review_id': 'REV-001', 'skill': 'sql', 'decision': 'approved'}",
+      "décision: issue (Évaluation satisfaisante et SQL validé par le mentor.)",
+      "contexte: étape issue -> SKILL.md de w3c_verifiable_credential_minter chargé (1114 caractères)",
+      "skill W3CVerifiableCredentialMinterSkill -> VC-001 pour sql"
+    ]
+  },
+  {
+    "thread_id": "demo-2",
+    "case": "Cas 2 : validation en attente (9/10)",
+    "decision": "waiting_review",
+    "credential_id": null,
+    "trace": [
+      "audit: ASSESS-001 -> tests 9/10 (90%), constats graves: 0",
+      "contexte: étape audit -> SKILL.md de python_ast_architecture_auditor chargé (914 caractères)",
+      "contexte: étape compare -> SKILL.md de job_market_skill_gap_analyzer chargé (861 caractères)",
+      "mcp resource skills://job/JOB-BI-001 -> exigences ['python', 'sql', 'power_bi']",
+      "mcp tool match_evidence -> couvertes=['python', 'sql'] manquantes=['power_bi']",
+      "question d'oral (template): Pourquoi as-tu utilisé LEFT JOIN dans cette requête ?",
+      "explication darja (template): Aandek preuves fi: python, sql. Mazelt lazmek twarri: power_bi."
+    ]
+  },
+  {
+    "thread_id": "demo-3",
+    "case": "Cas 3 : seuil non atteint (8/10)",
+    "decision": "request_more_evidence",
+    "credential_id": null,
+    "trace": [
+      "audit: ASSESS-001 -> tests 8/10 (80%), constats graves: 0",
+      "contexte: étape audit -> SKILL.md de python_ast_architecture_auditor chargé (914 caractères)",
+      "contexte: étape compare -> SKILL.md de job_market_skill_gap_analyzer chargé (861 caractères)",
+      "mcp resource skills://job/JOB-BI-001 -> exigences ['python', 'sql', 'power_bi']",
+      "mcp tool match_evidence -> couvertes=['python', 'sql'] manquantes=['power_bi']",
+      "nouvelle demande de preuves: Taux de réussite 80% sous le seuil de 85%."
+    ]
+  }
+]
