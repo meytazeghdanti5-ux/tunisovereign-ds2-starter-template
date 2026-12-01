@@ -1,165 +1,110 @@
-"""
-Django 6 REST API Layer (Django REST Framework + SimpleJWT)
-Exposes:
-- POST /api/auth/register/ and POST /api/auth/login/ (Custom JWT claims: role, governorate, wallet_address)
-- GET/POST /api/v1/cooperatives/, /api/v1/telemetry/, /api/v1/anomalies/, /api/v1/zk-receipts/
-- POST /api/v1/darja-intent/ (Ingests Tunisian Darja voice transcript or text and triggers LangGraph loop)
-"""
-from rest_framework import serializers, viewsets, permissions, status
-from rest_framework.decorators import action, api_view, permission_classes
-from rest_framework.response import Response
-from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
-from rest_framework_simplejwt.views import TokenObtainPairView
+from uuid import uuid4
 
-from .models import (
-    StakeholderUser,
-    CooperativeUnit,
-    ResourceNodePlot,
-    TelemetryReading,
-    AnomalyAndForecastEvent,
-    AgentLoopExecution,
-    OnChainZKReceipt,
+from django.db import transaction
+from django.shortcuts import get_object_or_404
+from rest_framework.exceptions import ValidationError
+from rest_framework.generics import (
+    CreateAPIView,
+    ListAPIView,
+    ListCreateAPIView,
+    UpdateAPIView,
 )
-from agent.langgraph_agent import run_sovereign_agent_loop
+from rest_framework.permissions import BasePermission, IsAuthenticated
 
+from rest_framework.permissions import AllowAny, BasePermission, IsAuthenticated
+from .models import InternshipOffer, ProjectSubmission, SkillReview, StakeholderUser
+from .serializers import (
+    InternshipOfferSerializer,
+    ProjectSubmissionSerializer,
+    SkillReviewSerializer,
+    StudentRegistrationSerializer,
+    SubmissionAccessSerializer,
+)
 
-# ============================================================================
-# 1. Custom SimpleJWT Claims Serializer (Role, Governorate & Wallet Address)
-# ============================================================================
-class SovereignTokenObtainPairSerializer(TokenObtainPairSerializer):
-    @classmethod
-    def get_token(cls, user: StakeholderUser):
-        token = super().get_token(user)
-        token["role"] = user.role
-        token["governorate"] = user.governorate
-        token["wallet_address"] = user.wallet_address or ""
-        token["preferred_dialect"] = user.preferred_dialect
-        return token
-
-
-class SovereignTokenObtainPairView(TokenObtainPairView):
-    serializer_class = SovereignTokenObtainPairSerializer
-
-
-# ============================================================================
-# 2. Role-Based Permission Classes
-# ============================================================================
-class IsCoopMember(permissions.BasePermission):
+class InternshipOfferListView(ListAPIView):
+    permission_classes = [IsAuthenticated]
+    queryset = InternshipOffer.objects.prefetch_related("required_skills").order_by(
+        "reference"
+    )
+    serializer_class = InternshipOfferSerializer
+class IsStudent(BasePermission):
     def has_permission(self, request, view):
-        return bool(request.user and request.user.is_authenticated)
-
-
-class IsRegionalAuditor(permissions.BasePermission):
-    def has_permission(self, request, view):
-        return bool(
-            request.user
-            and request.user.is_authenticated
-            and request.user.role in ("REGIONAL_AUDITOR", "NATIONAL_ADMIN", "AGENT_SERVICE")
+        return (
+            request.user.is_authenticated
+            and request.user.role == StakeholderUser.Role.STUDENT
         )
 
 
-class IsNationalAdmin(permissions.BasePermission):
+class ProjectSubmissionCreateView(ListCreateAPIView):
+    permission_classes = [IsStudent]
+    serializer_class = ProjectSubmissionSerializer
+
+    def get_queryset(self):
+        return (
+            ProjectSubmission.objects
+            .filter(student=self.request.user)
+            .select_related("offer")
+            .prefetch_related("skill_reviews__skill")
+            .order_by("-created_at")
+        )
+
+    def perform_create(self, serializer):
+        serializer.save(
+            student=self.request.user,
+            reference=f"SUB-{uuid4().hex[:24]}",
+        )
+class IsMentor(BasePermission):
     def has_permission(self, request, view):
-        return bool(
-            request.user
-            and request.user.is_authenticated
-            and request.user.role == "NATIONAL_ADMIN"
+        return (
+            request.user.is_authenticated
+            and request.user.role == StakeholderUser.Role.MENTOR
         )
 
 
-# ============================================================================
-# 3. Model Serializers
-# ============================================================================
-class CooperativeUnitSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = CooperativeUnit
-        fields = "__all__"
+class SkillReviewCreateView(CreateAPIView):
+    permission_classes = [IsMentor]
+    serializer_class = SkillReviewSerializer
+
+    @transaction.atomic
+    def perform_create(self, serializer):
+        submission = get_object_or_404(
+            ProjectSubmission.objects.select_for_update(),
+            reference=self.kwargs["reference"],
+            mentor=self.request.user,
+        )
+        skill = serializer.validated_data["skill"]
+
+        if not submission.offer.required_skills.filter(pk=skill.pk).exists():
+            raise ValidationError({
+                "skill": "Cette compétence n’est pas demandée par l’offre."
+            })
+
+        if SkillReview.objects.filter(submission=submission, skill=skill).exists():
+            raise ValidationError({
+                "skill": "Une décision existe déjà pour cette compétence."
+            })
+
+        serializer.save(submission=submission, reviewer=self.request.user)
+class StudentRegistrationView(CreateAPIView):
+    permission_classes = [AllowAny]
+    serializer_class = StudentRegistrationSerializer
+class IsUniversityAdmin(BasePermission):
+    def has_permission(self, request, view):
+        return (
+            request.user.is_authenticated
+            and request.user.role == StakeholderUser.Role.UNIVERSITY_ADMIN
+        )
 
 
-class ResourceNodePlotSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = ResourceNodePlot
-        fields = "__all__"
+class SubmissionAccessUpdateView(UpdateAPIView):
+    permission_classes = [IsUniversityAdmin]
+    serializer_class = SubmissionAccessSerializer
+    lookup_field = "reference"
+    http_method_names = ["patch", "options"]
 
+    @transaction.atomic
+    def patch(self, request, *args, **kwargs):
+        return super().patch(request, *args, **kwargs)
 
-class TelemetryReadingSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = TelemetryReading
-        fields = "__all__"
-
-
-class AnomalyAndForecastEventSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = AnomalyAndForecastEvent
-        fields = "__all__"
-
-
-class OnChainZKReceiptSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = OnChainZKReceipt
-        fields = "__all__"
-
-
-class AgentLoopExecutionSerializer(serializers.ModelSerializer):
-    zk_receipt = OnChainZKReceiptSerializer(read_only=True)
-
-    class Meta:
-        model = AgentLoopExecution
-        fields = "__all__"
-
-
-# ============================================================================
-# 4. DRF ViewSets & Darja Intent Webhook
-# ============================================================================
-class CooperativeUnitViewSet(viewsets.ModelViewSet):
-    queryset = CooperativeUnit.objects.all().order_by("-created_at")
-    serializer_class = CooperativeUnitSerializer
-    permission_classes = [IsCoopMember]
-
-
-class TelemetryReadingViewSet(viewsets.ModelViewSet):
-    queryset = TelemetryReading.objects.select_related("node").order_by("-timestamp")
-    serializer_class = TelemetryReadingSerializer
-    permission_classes = [IsCoopMember]
-
-
-class AnomalyAndForecastEventViewSet(viewsets.ModelViewSet):
-    queryset = AnomalyAndForecastEvent.objects.select_related("node").order_by("-detected_at")
-    serializer_class = AnomalyAndForecastEventSerializer
-    permission_classes = [IsRegionalAuditor]
-
-
-class OnChainZKReceiptViewSet(viewsets.ReadOnlyModelViewSet):
-    queryset = OnChainZKReceipt.objects.select_related("agent_execution").order_by("-block_number")
-    serializer_class = OnChainZKReceiptSerializer
-    permission_classes = [IsCoopMember]
-
-
-@api_view(["POST"])
-@permission_classes([permissions.AllowAny])
-def darja_intent_webhook(request):
-    """
-    POST /api/v1/darja-intent/
-    Accepts a Tunisian Darja transcript and sensor telemetry snapshot,
-    executes the stateful LangGraph loop + FastMCP tool + ZK settlement skill,
-    and returns the structured execution trace and on-chain receipt.
-    """
-    payload = request.data
-    state_out = run_sovereign_agent_loop({
-        "thread_id": payload.get("thread_id", "drf-darja-webhook-001"),
-        "node_code": payload.get("node_code", "KAS-SBEITLA-PLOT-04"),
-        "darja_input": payload.get(
-            "darja_input",
-            "Ya khouya fi Kasserine el sonda habtet 28% wel skhana 37 darja, lazmenna maa urgent!",
-        ),
-        "moisture_pct": float(payload.get("moisture_pct", 28.4)),
-        "temp_c": float(payload.get("temp_c", 37.2)),
-        "flow_l_min": float(payload.get("flow_l_min", 182.0)),
-        "parsed_intent": {},
-        "anomaly_report": {},
-        "mcp_allocation": {},
-        "zk_receipt": {},
-        "skills_trace": [],
-        "final_explanation": "",
-    })
-    return Response(state_out, status=status.HTTP_200_OK)
+    def get_queryset(self):
+        return ProjectSubmission.objects.select_for_update()

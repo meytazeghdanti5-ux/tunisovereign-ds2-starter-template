@@ -1,68 +1,78 @@
 import strawberry
-from typing import List, Optional
+from graphql import GraphQLError
 from strawberry.dataloader import DataLoader
+from strawberry.types import Info
+
+from .models import ProjectSubmission, SkillReview, StakeholderUser
 
 
 @strawberry.type
-class ZKReceiptType:
-    zk_commitment_hash: str
-    tx_hash: str
-    block_number: int
-    network_name: str
-    is_verified_on_chain: bool
-
-
-@strawberry.type
-class AgentExecutionType:
-    thread_id: str
-    trigger_source: str
-    darja_transcript: str
-    final_recommendation: str
-    confidence_score: float
-    zk_receipt: Optional[ZKReceiptType]
-
-
-@strawberry.type
-class GovernorateCoopGraphType:
+class ValidatedSkill:
+    code: str
     name: str
-    governorate: str
-    track_domain: str
-    daily_quota_limit: float
-    recent_agent_executions: List[AgentExecutionType]
 
 
-async def batch_load_executions(keys: List[str]) -> List[List[AgentExecutionType]]:
-    # DataLoader batch function preventing N+1 SQL queries across governorates
-    return [[] for _ in keys]
+async def load_validated_skills(
+    submission_ids: list[int],
+) -> list[list[ValidatedSkill]]:
+    skills_by_submission: dict[int, list[ValidatedSkill]] = {
+        submission_id: [] for submission_id in submission_ids
+    }
+    reviews = (
+        SkillReview.objects
+        .filter(
+            submission_id__in=submission_ids,
+            decision=SkillReview.Decision.APPROVED,
+        )
+        .values_list("submission_id", "skill__code", "skill__name")
+        .order_by("skill__code")
+    )
+
+    async for submission_id, code, name in reviews:
+        skills_by_submission[submission_id].append(
+            ValidatedSkill(code=code, name=name)
+        )
+
+    return [skills_by_submission[submission_id] for submission_id in submission_ids]
+
+
+@strawberry.type
+class RecruiterSubmission:
+    submission_id: strawberry.Private[int]
+    reference: str
+
+    @strawberry.field
+    async def validated_skills(self, info: Info) -> list[ValidatedSkill]:
+        loader = info.context.get("validated_skills_loader")
+        if loader is None:
+            loader = DataLoader(load_fn=load_validated_skills)
+            info.context["validated_skills_loader"] = loader
+
+        return await loader.load(self.submission_id)
 
 
 @strawberry.type
 class Query:
     @strawberry.field
-    def governorate_cooperatives(self, governorate: Optional[str] = None) -> List[GovernorateCoopGraphType]:
-        sample_receipt = ZKReceiptType(
-            zk_commitment_hash="0x8f4e2b9a1c3d5e7f00112233445566778899aabbccddeeff0011223344556677",
-            tx_hash="0x3a91c8d72b1e4f09182736455463728190abcdef1234567890abcdef12345678",
-            block_number=142,
-            network_name="Foundry-Anvil-Local",
-            is_verified_on_chain=True,
+    async def shared_submissions(self, info: Info) -> list[RecruiterSubmission]:
+        user = info.context.get("user")
+        if (
+            user is None
+            or not user.is_authenticated
+            or user.role != StakeholderUser.Role.RECRUITER
+        ):
+            raise GraphQLError("Cette consultation est réservée aux recruteurs.")
+
+        submissions = (
+            ProjectSubmission.objects
+            .filter(authorized_recruiters=user)
+            .values_list("pk", "reference")
+            .order_by("reference")
         )
-        sample_exec = AgentExecutionType(
-            thread_id="thread-kasserine-001",
-            trigger_source="Darja_Voice_and_gRPC_Anomaly",
-            darja_transcript="Ya khouya el sonda fi Sabiba habtet barcha wel zitoun atchan",
-            final_recommendation="Authorized 3,150L emergency drip release for Plot KAS-04 (within 4,200L quota).",
-            confidence_score=0.94,
-            zk_receipt=sample_receipt,
-        )
+
         return [
-            GovernorateCoopGraphType(
-                name="GDA Sbeitla & Sabiba Sovereign Water Co-op",
-                governorate=governorate or "Kasserine",
-                track_domain="Track_01_TunicChain_Water_Agri",
-                daily_quota_limit=4200.0,
-                recent_agent_executions=[sample_exec],
-            )
+            RecruiterSubmission(submission_id=submission_id, reference=reference)
+            async for submission_id, reference in submissions
         ]
 
 
