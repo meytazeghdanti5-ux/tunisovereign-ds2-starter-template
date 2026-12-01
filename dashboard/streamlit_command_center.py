@@ -15,6 +15,8 @@ st.set_page_config(page_title="TuniSkill-DID", layout="wide")
 
 TRACES_PATH = Path(__file__).resolve().parent.parent / "agent" / "traces" / "demo_traces.json"
 DEFAULT_BACKEND = os.getenv("BACKEND_URL", "http://backend:8000")
+DEMO_USER = os.getenv("DASHBOARD_USER", "demo_student")
+DEMO_PASS = os.getenv("DEMO_PASSWORD", "Demo-Tuniskill-2026")
 SCENARIO = {
     "student": "STU-001", "submission": "SUB-001", "job": "JOB-BI-001",
     "assessment": "ASSESS-001", "review": "REV-001", "credential": "VC-001",
@@ -36,9 +38,13 @@ def load_traces():
 
 
 def api_get(base, path):
-    """Appel API avec gestion d'erreur : renvoie (données, erreur)."""
+    """Connexion JWT puis GET. Renvoie (donnees, erreur)."""
     try:
-        r = requests.get(f"{base}{path}", timeout=3)
+        t = requests.post(f"{base}/api/token/",
+                          json={"username": DEMO_USER, "password": DEMO_PASS}, timeout=3)
+        t.raise_for_status()
+        r = requests.get(f"{base}{path}",
+                         headers={"Authorization": f"Bearer {t.json()['access']}"}, timeout=3)
         r.raise_for_status()
         return r.json(), None
     except Exception as exc:
@@ -62,11 +68,26 @@ st.title("TuniSkill-DID : audit des compétences et attestations vérifiables")
 st.caption("ISG Tunis - DS2 Track 6. Données fictives du scénario commun.")
 
 if mode == "API réelle":
-    data, err = api_get(backend, "/api/events/")  # chemin proposé, à aligner avec M1
-    if err:
-        st.warning(f"Backend injoignable, nouvelle tentative au prochain rafraîchissement : {err}")
+    offers, err = api_get(backend, "/api/offers/")
+    subs, err2 = api_get(backend, "/api/submissions/")
+    if err or err2:
+        st.warning(f"Backend injoignable, repli sur le mode démo : {err or err2}")
     else:
-        st.success("Backend connecté.")
+        st.success("Backend Django connecté.")
+        st.subheader("Offres (API réelle)")
+        st.dataframe(pd.DataFrame([{
+            "référence": o["reference"], "titre": o["title"],
+            "compétences": ", ".join(s["name"] for s in o["required_skills"])}
+            for o in offers]), use_container_width=True)
+        st.subheader("Soumissions (API réelle)")
+        if subs:
+            st.dataframe(pd.DataFrame([{
+                "référence": s["reference"], "offre": s["offer"],
+                "créée le": s["created_at"],
+                "validations": ", ".join(r.get("skill", "?") for r in s["skill_reviews"]) or "aucune"}
+                for s in subs]), use_container_width=True)
+        else:
+            st.info("Aucune soumission pour ce compte.")
 
 # ---------- 1. KPI ----------
 label, level = DECISION_LABEL.get(case["decision"], (case["decision"], "info"))

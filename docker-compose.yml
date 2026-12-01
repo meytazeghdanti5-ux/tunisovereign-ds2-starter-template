@@ -68,6 +68,7 @@ services:
       REDIS_URL: redis://redis:6379/0
       WEB3_RPC_URL: http://anvil-blockchain:8545
       BACKEND_URL: http://backend:8000
+      DEMO_PASSWORD: ${DEMO_PASSWORD:-Demo-Tuniskill-2026}
     ports:
       - "8501:8501"
     depends_on:
