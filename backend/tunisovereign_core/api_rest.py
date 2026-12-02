@@ -1,5 +1,6 @@
 from uuid import uuid4
-
+from rest_framework.response import Response
+from rest_framework.views import APIView
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from rest_framework.exceptions import ValidationError
@@ -108,3 +109,37 @@ class SubmissionAccessUpdateView(UpdateAPIView):
 
     def get_queryset(self):
         return ProjectSubmission.objects.select_for_update()
+
+class DashboardEventsView(APIView):
+    permission_classes = [IsUniversityAdmin]
+
+    def get(self, request):
+        submissions = ProjectSubmission.objects.order_by("-created_at", "-pk")[:50]
+        reviews = SkillReview.objects.select_related("submission").order_by(
+            "-created_at", "-pk"
+        )[:50]
+
+        events = [
+            {
+                "id": f"submission-{submission.pk}",
+                "type": "submission_created",
+                "date": submission.created_at,
+                "status": "submitted",
+                "submission_id": submission.reference,
+            }
+            for submission in submissions
+        ]
+
+        events.extend(
+            {
+                "id": f"review-{review.pk}",
+                "type": "skill_reviewed",
+                "date": review.created_at,
+                "status": review.decision,
+                "submission_id": review.submission.reference,
+            }
+            for review in reviews
+        )
+
+        events.sort(key=lambda event: (event["date"], event["id"]), reverse=True)
+        return Response(events[:50])
