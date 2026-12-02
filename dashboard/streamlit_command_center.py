@@ -1,5 +1,4 @@
 """Dashboard TuniSkill-DID (Track 6) - mode démo + API réelle."""
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -10,6 +9,15 @@ import plotly.express as px
 import plotly.graph_objects as go
 import requests
 import streamlit as st
+
+from contracts.vc_credentials import (
+    credential_hash,
+    demo_holder_did,
+    demo_issuer_key,
+    did_key_from_public,
+    issue_credential,
+    verify_signature,
+)
 
 st.set_page_config(page_title="TuniSkill-DID", layout="wide")
 
@@ -162,26 +170,33 @@ if oral:
 if darja:
     st.success(darja)
 
-# ---------- 6. Vérification de la VC ----------
+# ---------- 6. Vérification de la VC (réelle, M4) ----------
 st.subheader("Vérification de l'attestation")
-
-
-def vc_hash(vc: dict) -> str:
-    return hashlib.sha256(json.dumps(vc, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
-
-
-vc = {"id": SCENARIO["credential"], "type": "SkillCredential", "issuer": "did:example:isg-tunis",
-      "holder": f'did:example:{SCENARIO["student"]}', "skill": "sql"}
-anchored_hash = vc_hash(vc)  # en réel : lu depuis Anvil via M4
 if case["credential_id"]:
+    key = demo_issuer_key()
+    issuer_did = did_key_from_public(key.public_key())
+    request = {"submission_id": SCENARIO["submission"], "review_id": SCENARIO["review"],
+               "skill": "sql", "holder_did": demo_holder_did(SCENARIO["student"]),
+               "credential_id": case["credential_id"]}
+    review = {"review_id": SCENARIO["review"], "submission_id": SCENARIO["submission"],
+              "skill": "sql", "decision": "validated"}
+    vc = issue_credential(request, review, key, issued_at="2026-12-01T10:00:00Z")
+    anchored_hash = credential_hash(vc)  # en réel : lu depuis Anvil via M4
+
     tamper = st.checkbox("Falsifier la copie (remplacer sql par power_bi)")
-    shown = {**vc, "skill": "power_bi"} if tamper else vc
-    ok = vc_hash(shown) == anchored_hash
+    shown = json.loads(json.dumps(vc))
+    if tamper:
+        shown["credentialSubject"]["skill"] = "power_bi"
+    valid, reason = verify_signature(shown, {issuer_did})
+    hash_ok = credential_hash(shown) == anchored_hash
     st.json(shown)
-    st.write("Empreinte recalculée :", vc_hash(shown)[:24] + "...")
-    st.write("Empreinte ancrée :", anchored_hash[:24] + "...")
-    (st.success if ok else st.error)("Attestation valide" if ok else "Vérification échouée : copie modifiée")
-    st.caption("Démo : empreinte calculée localement. Le reçu (tx_hash) et la signature viendront de M4.")
+    st.write("Empreinte recalculée :", credential_hash(shown)[:26] + "...")
+    st.write("Empreinte ancrée :", anchored_hash[:26] + "...")
+    if valid and hash_ok:
+        st.success(f"Attestation valide : {reason}")
+    else:
+        st.error(f"Vérification échouée : {reason}")
+    st.caption("Signature Ed25519 réelle (M4). Le reçu tx_hash viendra de l'ancrage sur Anvil.")
 else:
     st.warning("Aucune attestation émise pour ce cas.")
 
