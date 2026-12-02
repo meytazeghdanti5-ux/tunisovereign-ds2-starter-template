@@ -22,7 +22,9 @@ py-solc-x>=2.0.3
 streamlit==1.67.0
 plotly==7.2.0
 requests==2.34.2
-psycopg[binary]
+psycopg[binary,pool]
+langgraph-checkpoint-postgres>=2.0
+cryptography>=43
 python-dotenv>=1.0
 httpx>=0.27
 pytest>=8.0
