@@ -1,4 +1,5 @@
 from uuid import uuid4
+from agent.service import resume_case
 
 from django.db import transaction
 from django.shortcuts import get_object_or_404
@@ -84,7 +85,21 @@ class SkillReviewCreateView(CreateAPIView):
                 "skill": "Une décision existe déjà pour cette compétence."
             })
 
-        serializer.save(submission=submission, reviewer=self.request.user)
+        review = serializer.save(
+            submission=submission,
+            reviewer=self.request.user,
+        )
+
+        if skill.code == "sql":
+            review_payload = {
+                "review_id": str(review.pk),
+                "skill": skill.code,
+                "decision": review.decision,
+            }
+            transaction.on_commit(
+                lambda: resume_case(submission.reference, review_payload),
+                robust=True,
+            )
 class StudentRegistrationView(CreateAPIView):
     permission_classes = [AllowAny]
     serializer_class = StudentRegistrationSerializer
