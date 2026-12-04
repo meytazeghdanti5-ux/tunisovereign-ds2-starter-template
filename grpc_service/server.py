@@ -1,7 +1,9 @@
 """
 Service gRPC d'évaluation - TuniSkill-DID (Track 6)
 Implémente AssessmentService défini dans protos/tunisovereign.proto.
-Version 1 : résultats fictifs (fixtures). L'analyse AST réelle viendra ensuite.
+Version 2 : le scénario de démo est choisi par demo_scenario, indépendamment
+de submission_id. Le submission_id reçu est renvoyé tel quel.
+Valeurs de severity : LOW, MEDIUM, HIGH (HIGH = grave).
 """
 import time
 from concurrent import futures
@@ -11,25 +13,31 @@ import grpc
 import tunisovereign_pb2 as pb
 import tunisovereign_pb2_grpc as pb_grpc
 
-# Résultats fictifs : SUB-001 = scénario de réussite, SUB-002 = cas bloqué à 8/10
-FIXTURES = {
-    "SUB-001": {"assessment_id": "ASSESS-001", "tests_passed": 9,
-                "anomaly_score": 0.12, "anomaly_flag": False},
-    "SUB-002": {"assessment_id": "ASSESS-002", "tests_passed": 8,
-                "anomaly_score": 0.71, "anomaly_flag": True},
+DEFAULT_SCENARIO = "success_9_10"
+
+SCENARIOS = {
+    "success_9_10": {"tests_passed": 9, "anomaly_score": 0.12, "anomaly_flag": False},
+    "blocked_8_10": {"tests_passed": 8, "anomaly_score": 0.71, "anomaly_flag": True},
 }
 
 
 class AssessmentServicer(pb_grpc.AssessmentServiceServicer):
 
     def EvaluateSubmission(self, request, context):
-        data = FIXTURES.get(request.submission_id)
+        if not request.submission_id:
+            context.abort(grpc.StatusCode.INVALID_ARGUMENT,
+                          "submission_id est obligatoire")
+
+        scenario_name = request.demo_scenario or DEFAULT_SCENARIO
+        data = SCENARIOS.get(scenario_name)
         if data is None:
-            context.abort(grpc.StatusCode.NOT_FOUND,
-                          f"Soumission inconnue : {request.submission_id}")
+            context.abort(grpc.StatusCode.INVALID_ARGUMENT,
+                          f"Scénario inconnu : {scenario_name}")
+
+        suffix = request.submission_id.removeprefix("SUB-")
 
         return pb.EvaluationResponse(
-            assessment_id=data["assessment_id"],
+            assessment_id=f"ASSESS-{suffix}",
             submission_id=request.submission_id,
             job_id=request.job_id,
             tests_passed=data["tests_passed"],
@@ -46,7 +54,7 @@ class AssessmentServicer(pb_grpc.AssessmentServiceServicer):
             skills_to_demonstrate=["power_bi"],
             anomaly_score=data["anomaly_score"],
             anomaly_flag=data["anomaly_flag"],
-            status="pending_mentor_review",
+            status="completed",
         )
 
     def StreamAssessmentEvents(self, request_iterator, context):

@@ -9,9 +9,10 @@ service AssessmentService {
 }
 
 message EvaluationRequest {
-  string submission_id = 1;   // ex: SUB-001
+  string submission_id = 1;   // référence générée par Django, renvoyée telle quelle
   string job_id = 2;          // ex: JOB-BI-001
   string repo_ref = 3;        // référence du dépôt de démo approuvé
+  string demo_scenario = 4;   // success_9_10 ou blocked_8_10 (défaut : success_9_10)
 }
 
 message AstFinding {
@@ -23,7 +24,7 @@ message AstFinding {
 
 message SecurityFinding {
   string rule_id = 1;
-  string severity = 2;        // LOW, MEDIUM, HIGH
+  string severity = 2;        // LOW, MEDIUM, HIGH (seul HIGH est grave)
   string message = 3;
   int32 line = 4;
 }
@@ -40,7 +41,7 @@ message EvaluationResponse {
   repeated string skills_to_demonstrate = 9;    // ex: power_bi
   double anomaly_score = 10;
   bool anomaly_flag = 11;
-  string status = 12;         // pending_mentor_review
+  string status = 12;         // statut de l'évaluation : completed
 }
 
 message AssessmentEvent {
