@@ -2,7 +2,7 @@ from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework import serializers
 
 
-from .models import InternshipOffer, ProjectSubmission, Skill, SkillReview,StakeholderUser
+from .models import InternshipOffer, ProjectSubmission, Skill, SkillReview,StakeholderUser,ProjectAssessment
 
 from django.contrib.auth.password_validation import validate_password
 from django.core.exceptions import ValidationError as DjangoValidationError
@@ -32,17 +32,28 @@ class SkillReviewSerializer(serializers.ModelSerializer):
         fields = ("id", "skill", "decision", "comment", "created_at")
         read_only_fields = ("id", "created_at")
 
-
+class ProjectAssessmentSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = ProjectAssessment
+        fields = ("assessment_id", "status", "tests_passed", "tests_total")
 class ProjectSubmissionSerializer(serializers.ModelSerializer):
     offer = serializers.SlugRelatedField(
         slug_field="reference",
         queryset=InternshipOffer.objects.all(),
     )
     skill_reviews = SkillReviewSerializer(many=True, read_only=True)
+    assessment = ProjectAssessmentSerializer(read_only=True, allow_null=True)
 
     class Meta:
         model = ProjectSubmission
-        fields = ("reference", "offer", "repository_url", "created_at", "skill_reviews")
+        fields = (
+            "reference",
+            "offer",
+            "repository_url",
+            "created_at",
+            "skill_reviews",
+            "assessment",
+        )
         read_only_fields = ("reference", "created_at")
 class StudentRegistrationSerializer(serializers.ModelSerializer):
     password = serializers.CharField(write_only=True, trim_whitespace=False)

@@ -1,6 +1,7 @@
 from uuid import uuid4
 from agent.service import resume_case
 
+from .assessment_service import evaluate_and_start_case
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from rest_framework.exceptions import ValidationError
@@ -44,15 +45,20 @@ class ProjectSubmissionCreateView(ListCreateAPIView):
         return (
             ProjectSubmission.objects
             .filter(student=self.request.user)
-            .select_related("offer")
+            .select_related("offer", "assessment")
             .prefetch_related("skill_reviews__skill")
             .order_by("-created_at")
         )
 
+    @transaction.atomic
     def perform_create(self, serializer):
-        serializer.save(
+        submission = serializer.save(
             student=self.request.user,
             reference=f"SUB-{uuid4().hex[:24]}",
+        )
+        transaction.on_commit(
+            lambda: evaluate_and_start_case(submission),
+            robust=True,
         )
 class IsMentor(BasePermission):
     def has_permission(self, request, view):

@@ -96,3 +96,26 @@ class SkillReview(models.Model):
                 name="unique_review_per_submission_skill",
             ),
         ]
+class ProjectAssessment(models.Model):
+    submission = models.OneToOneField(
+        ProjectSubmission,
+        on_delete=models.PROTECT,
+        related_name="assessment",
+    )
+    assessment_id = models.CharField(max_length=64, unique=True)
+    status = models.CharField(max_length=32)
+    tests_passed = models.PositiveIntegerField()
+    tests_total = models.PositiveIntegerField()
+    details = models.JSONField(default=dict)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    models.Q(tests_total__gt=0)
+                    & models.Q(tests_passed__lte=models.F("tests_total"))
+                ),
+                name="assessment_valid_test_counts",
+            ),
+        ]
