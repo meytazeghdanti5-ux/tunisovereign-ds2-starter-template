@@ -1,10 +1,12 @@
 """
 Service gRPC d'évaluation - TuniSkill-DID (Track 6)
 Implémente AssessmentService défini dans protos/tunisovereign.proto.
-Version 3 : l'analyse AST est réelle (ast_audit.py) sur un dépôt de démo
-approuvé. Les tests réussis restent simulés par demo_scenario.
+Version 4 : analyse AST réelle (ast_audit.py) et constats de sécurité réels
+(security_audit.py / Bandit) sur un dépôt de démo approuvé. Les tests réussis
+restent simulés par demo_scenario.
 Valeurs de severity : LOW, MEDIUM, HIGH (HIGH = grave).
 """
+import subprocess
 import time
 from concurrent import futures
 from pathlib import Path
@@ -14,11 +16,15 @@ import grpc
 import tunisovereign_pb2 as pb
 import tunisovereign_pb2_grpc as pb_grpc
 from ast_audit import analyze_file
+from security_audit import run_bandit
 
 FIXTURES_DIR = Path(__file__).resolve().parent.parent / "fixtures"
 
 # Seules les références approuvées sont acceptées (jamais un chemin libre).
-APPROVED_REPOS = {"demo-repo": FIXTURES_DIR / "demo_repo"}
+APPROVED_REPOS = {
+    "demo-repo": FIXTURES_DIR / "demo_repo",
+    "demo-repo-risky": FIXTURES_DIR / "demo_repo_risky",
+}
 DEFAULT_REPO = "demo-repo"
 
 # Compétences demandées par chaque offre.
@@ -72,7 +78,8 @@ class AssessmentServicer(pb_grpc.AssessmentServiceServicer):
 
         try:
             findings, skills = audit_repo(repo_dir)
-        except (OSError, SyntaxError) as exc:
+            security = run_bandit(repo_dir)
+        except (OSError, SyntaxError, RuntimeError, subprocess.TimeoutExpired) as exc:
             context.abort(grpc.StatusCode.INTERNAL,
                           f"Analyse impossible : {exc}")
 
@@ -86,7 +93,7 @@ class AssessmentServicer(pb_grpc.AssessmentServiceServicer):
             tests_passed=data["tests_passed"],
             tests_total=10,
             ast_findings=[pb.AstFinding(**f) for f in findings],
-            security_findings=[],  # constats de sécurité : étape suivante
+            security_findings=[pb.SecurityFinding(**f) for f in security],
             skills_with_evidence=skills,
             skills_to_demonstrate=to_demonstrate,
             anomaly_score=data["anomaly_score"],

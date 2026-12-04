@@ -16,7 +16,7 @@ for sub, scenario in cas:
     r = stub.EvaluateSubmission(
         pb.EvaluationRequest(submission_id=sub, job_id="JOB-BI-001",
                              repo_ref="demo-repo", demo_scenario=scenario),
-        timeout=5,
+        timeout=30,
     )
     print(sub, f"[{scenario or 'défaut'}]", "->", r.assessment_id,
           f"{r.tests_passed}/{r.tests_total}", list(r.skills_with_evidence),
@@ -25,6 +25,17 @@ for sub, scenario in cas:
 
 # Cas 4 : constats AST réels
 print("constats AST ->", [(f.kind, f.name, f.line, f.complexity) for f in r.ast_findings])
+
+# Cas 4b : constats de sécurité (dépôt normal puis dépôt risqué)
+print("sécurité demo-repo ->", len(r.security_findings), "constat(s)")
+r2 = stub.EvaluateSubmission(
+    pb.EvaluationRequest(submission_id="SUB-RISK", job_id="JOB-BI-001",
+                         repo_ref="demo-repo-risky"), timeout=30)
+print("sécurité demo-repo-risky ->",
+      [(f.rule_id, f.severity, f.line) for f in r2.security_findings],
+      "HIGH:", sum(1 for f in r2.security_findings if f.severity == "HIGH"))
+print("compétences demo-repo-risky ->", list(r2.skills_with_evidence),
+      "à démontrer:", list(r2.skills_to_demonstrate))
 
 # Cas 5 : scénario inconnu
 try:
