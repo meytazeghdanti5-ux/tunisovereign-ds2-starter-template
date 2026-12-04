@@ -23,20 +23,30 @@ for sub, scenario in cas:
           "à démontrer:", list(r.skills_to_demonstrate),
           "anomalie:", r.anomaly_flag, r.status)
 
-# Cas 4 : scénario inconnu
+# Cas 4 : constats AST réels
+print("constats AST ->", [(f.kind, f.name, f.line, f.complexity) for f in r.ast_findings])
+
+# Cas 5 : scénario inconnu
 try:
     stub.EvaluateSubmission(
         pb.EvaluationRequest(submission_id="SUB-001", demo_scenario="nimporte_quoi"), timeout=5)
 except grpc.RpcError as e:
     print("scénario inconnu ->", e.code(), e.details())
 
-# Cas 5 : submission_id vide
+# Cas 6 : submission_id vide
 try:
     stub.EvaluateSubmission(pb.EvaluationRequest(submission_id=""), timeout=5)
 except grpc.RpcError as e:
     print("submission vide ->", e.code(), e.details())
 
-# Cas 6 : flux d'événements
+# Cas 7 : dépôt non approuvé (tentative de chemin libre)
+try:
+    stub.EvaluateSubmission(
+        pb.EvaluationRequest(submission_id="SUB-001", repo_ref="../../etc"), timeout=5)
+except grpc.RpcError as e:
+    print("dépôt non approuvé ->", e.code(), e.details())
+
+# Cas 8 : flux d'événements
 events = [
     pb.AssessmentEvent(event_id="E1", submission_id="SUB-001", metric_type="failure_rate", value=0.1),
     pb.AssessmentEvent(event_id="E2", submission_id="SUB-001", metric_type="failure_rate", value=0.9),
