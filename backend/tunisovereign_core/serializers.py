@@ -96,3 +96,9 @@ class SubmissionAccessSerializer(serializers.ModelSerializer):
     class Meta:
         model = ProjectSubmission
         fields = ("mentor", "authorized_recruiters")
+class MarketObservationSerializer(serializers.Serializer):
+    source = serializers.CharField(max_length=100)
+    indicator = serializers.CharField(max_length=150)
+    country = serializers.CharField(max_length=100)
+    year = serializers.IntegerField(min_value=1, max_value=9999)
+    value = serializers.DecimalField(max_digits=24, decimal_places=8)
