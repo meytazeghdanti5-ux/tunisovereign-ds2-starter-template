@@ -77,6 +77,7 @@ def build_agent_assessment(assessment):
         "submission_id": submission.reference,
         "assessment_id": assessment.assessment_id,
         "job_id": submission.offer.reference,
+        "holder_did": submission.student.holder_did,
         "tests_passed": assessment.tests_passed,
         "tests_total": assessment.tests_total,
         "ast_findings": assessment.details["ast_findings"],

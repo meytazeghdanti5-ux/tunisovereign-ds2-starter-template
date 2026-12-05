@@ -1,6 +1,8 @@
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework import serializers
+from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey
 
+from contracts.vc_credentials import did_key_from_public
 
 from .models import InternshipOffer, ProjectSubmission, Skill, SkillReview,StakeholderUser,ProjectAssessment
 
@@ -74,9 +76,11 @@ class StudentRegistrationSerializer(serializers.ModelSerializer):
         return attrs
 
     def create(self, validated_data):
+        public_key = Ed25519PrivateKey.generate().public_key()
         return StakeholderUser.objects.create_user(
             **validated_data,
             role=StakeholderUser.Role.STUDENT,
+            holder_did=did_key_from_public(public_key),
         )
 class TuniSkillTokenObtainPairSerializer(TokenObtainPairSerializer):
     @classmethod

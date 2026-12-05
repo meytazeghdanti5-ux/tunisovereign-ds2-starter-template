@@ -1,5 +1,6 @@
 from uuid import uuid4
 
+
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from rest_framework import status
@@ -113,8 +114,14 @@ class SkillReviewCreateView(CreateAPIView):
                 "skill": skill.code,
                 "decision": review.decision,
             }
+            def resume_and_save_credential():
+                result = resume_case(submission.reference, review_payload)
+                credential = result.get("credential")
+                if credential is not None:
+                    save_credential(submission, credential)
+
             transaction.on_commit(
-                lambda: resume_case(submission.reference, review_payload),
+                resume_and_save_credential,
                 robust=True,
             )
 class StudentRegistrationView(CreateAPIView):
