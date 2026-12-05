@@ -96,3 +96,17 @@ class SkillReview(models.Model):
                 name="unique_review_per_submission_skill",
             ),
         ]
+class MarketObservation(models.Model):
+    source = models.CharField(max_length=100)
+    indicator = models.CharField(max_length=150)
+    country = models.CharField(max_length=100)
+    year = models.PositiveSmallIntegerField()
+    value = models.DecimalField(max_digits=24, decimal_places=8)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["source", "indicator", "country", "year"],
+                name="unique_market_observation",
+            ),
+        ]
