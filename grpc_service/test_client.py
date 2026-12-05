@@ -73,10 +73,32 @@ try:
 except grpc.RpcError as e:
     print("service indisponible ->", e.code())
 
-# Cas 10 : flux d'événements
+# Cas 10 : flux sans région ni horodatage -> règle simple de repli (taux d'échec > 0,5)
 events = [
     pb.AssessmentEvent(event_id="E1", submission_id="SUB-001", metric_type="failure_rate", value=0.1),
     pb.AssessmentEvent(event_id="E2", submission_id="SUB-001", metric_type="failure_rate", value=0.9),
 ]
 ack = stub.StreamAssessmentEvents(iter(events), timeout=5)
-print("Flux ->", ack.accepted_count, "événements, anomalie:", ack.anomaly_triggered)
+print("Flux (règle de repli) ->", ack.accepted_count, "événements, anomalie:", ack.anomaly_triggered)
+
+
+def sample(region, ts, failure, duration, submissions):
+    """Un échantillon complet : les 3 mesures d'une région à un instant."""
+    return [
+        pb.AssessmentEvent(event_id=f"{ts}-f", region=region, iso_timestamp=ts,
+                           metric_type="failure_rate", value=failure),
+        pb.AssessmentEvent(event_id=f"{ts}-d", region=region, iso_timestamp=ts,
+                           metric_type="duration_s", value=duration),
+        pb.AssessmentEvent(event_id=f"{ts}-s", region=region, iso_timestamp=ts,
+                           metric_type="submissions", value=submissions),
+    ]
+
+
+# Cas 11 : échantillon normal -> pas d'anomalie
+ack = stub.StreamAssessmentEvents(iter(sample("Tunis", "2026-12-05T08:00", 0.12, 42, 18)), timeout=5)
+print("Flux ML normal ->", ack.accepted_count, "événements, anomalie:", ack.anomaly_triggered)
+
+# Cas 12 : durée 4 fois trop longue, taux d'échec normal -> la règle simple ne verrait rien
+ack = stub.StreamAssessmentEvents(iter(sample("Sfax", "2026-12-05T12:00", 0.12, 170, 18)), timeout=5)
+print("Flux ML durée anormale ->", ack.accepted_count, "événements, anomalie:",
+      ack.anomaly_triggered, ack.agent_thread_id)

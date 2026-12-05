@@ -1,10 +1,11 @@
 """
 Service gRPC d'évaluation - TuniSkill-DID (Track 6)
 Implémente AssessmentService défini dans protos/tunisovereign.proto.
-Version 5 : analyse AST réelle (ast_audit.py), constats de sécurité réels
+Version 6 : analyse AST réelle (ast_audit.py), constats de sécurité réels
 (security_audit.py / Bandit) et tests exécutés pour de vrai dans un processus
-isolé (isolated_tests.py). Seuls anomaly_score / anomaly_flag viennent encore
-de demo_scenario.
+isolé (isolated_tests.py). Le flux d'événements est analysé par un modèle
+IsolationForest (anomaly_scoring.py). Seuls anomaly_score / anomaly_flag de
+EvaluateSubmission viennent encore de demo_scenario.
 Valeurs de severity : LOW, MEDIUM, HIGH (HIGH = grave).
 """
 import subprocess
@@ -16,6 +17,7 @@ import grpc
 
 import tunisovereign_pb2 as pb
 import tunisovereign_pb2_grpc as pb_grpc
+from anomaly_scoring import AnomalyDetector, analyse_events
 from ast_audit import analyze_file
 from isolated_tests import run_isolated_tests
 from security_audit import run_bandit
@@ -62,6 +64,9 @@ def audit_repo(repo_dir: Path):
 
 
 class AssessmentServicer(pb_grpc.AssessmentServiceServicer):
+
+    def __init__(self, detector):
+        self.detector = detector
 
     def EvaluateSubmission(self, request, context):
         if not request.submission_id:
@@ -124,24 +129,19 @@ class AssessmentServicer(pb_grpc.AssessmentServiceServicer):
         )
 
     def StreamAssessmentEvents(self, request_iterator, context):
-        accepted = 0
-        anomaly_triggered = False
-        thread_id = ""
-        for event in request_iterator:
-            accepted += 1
-            if event.metric_type == "failure_rate" and event.value > 0.5:
-                anomaly_triggered = True
-                thread_id = f"grpc-auto-{event.submission_id}-{accepted}"
+        accepted, triggered, thread_id = analyse_events(request_iterator, self.detector)
         return pb.IngestAck(
             accepted_count=accepted,
-            anomaly_triggered=anomaly_triggered,
+            anomaly_triggered=triggered,
             agent_thread_id=thread_id,
         )
 
 
 def serve(port: int = 50051):
+    detector = AnomalyDetector.trained()
+    print("[TuniSkill-DID gRPC] Détecteur d'anomalies prêt (IsolationForest, graine 42).")
     server = grpc.server(futures.ThreadPoolExecutor(max_workers=8))
-    pb_grpc.add_AssessmentServiceServicer_to_server(AssessmentServicer(), server)
+    pb_grpc.add_AssessmentServiceServicer_to_server(AssessmentServicer(detector), server)
     server.add_insecure_port(f"[::]:{port}")
     print(f"[TuniSkill-DID gRPC] Service d'évaluation sur le port {port}...")
     server.start()
