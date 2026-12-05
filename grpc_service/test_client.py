@@ -35,7 +35,8 @@ print("sécurité demo-repo-risky ->",
       [(f.rule_id, f.severity, f.line) for f in r2.security_findings],
       "HIGH:", sum(1 for f in r2.security_findings if f.severity == "HIGH"))
 print("compétences demo-repo-risky ->", list(r2.skills_with_evidence),
-      "à démontrer:", list(r2.skills_to_demonstrate))
+      "à démontrer:", list(r2.skills_to_demonstrate),
+      f"tests: {r2.tests_passed}/{r2.tests_total}")
 
 # Cas 5 : scénario inconnu
 try:
@@ -57,7 +58,22 @@ try:
 except grpc.RpcError as e:
     print("dépôt non approuvé ->", e.code(), e.details())
 
-# Cas 8 : flux d'événements
+# Cas 8 : code hostile (boucle infinie) -> délai d'évaluation dépassé
+try:
+    stub.EvaluateSubmission(
+        pb.EvaluationRequest(submission_id="SUB-HOSTILE", repo_ref="demo-repo-hostile"),
+        timeout=30)
+except grpc.RpcError as e:
+    print("code hostile ->", e.code(), e.details())
+
+# Cas 9 : service indisponible (mauvais port)
+dead = pb_grpc.AssessmentServiceStub(grpc.insecure_channel("localhost:59999"))
+try:
+    dead.EvaluateSubmission(pb.EvaluationRequest(submission_id="SUB-001"), timeout=3)
+except grpc.RpcError as e:
+    print("service indisponible ->", e.code())
+
+# Cas 10 : flux d'événements
 events = [
     pb.AssessmentEvent(event_id="E1", submission_id="SUB-001", metric_type="failure_rate", value=0.1),
     pb.AssessmentEvent(event_id="E2", submission_id="SUB-001", metric_type="failure_rate", value=0.9),

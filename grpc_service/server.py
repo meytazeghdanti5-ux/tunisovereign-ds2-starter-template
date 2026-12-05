@@ -1,9 +1,10 @@
 """
 Service gRPC d'évaluation - TuniSkill-DID (Track 6)
 Implémente AssessmentService défini dans protos/tunisovereign.proto.
-Version 4 : analyse AST réelle (ast_audit.py) et constats de sécurité réels
-(security_audit.py / Bandit) sur un dépôt de démo approuvé. Les tests réussis
-restent simulés par demo_scenario.
+Version 5 : analyse AST réelle (ast_audit.py), constats de sécurité réels
+(security_audit.py / Bandit) et tests exécutés pour de vrai dans un processus
+isolé (isolated_tests.py). Seuls anomaly_score / anomaly_flag viennent encore
+de demo_scenario.
 Valeurs de severity : LOW, MEDIUM, HIGH (HIGH = grave).
 """
 import subprocess
@@ -16,6 +17,7 @@ import grpc
 import tunisovereign_pb2 as pb
 import tunisovereign_pb2_grpc as pb_grpc
 from ast_audit import analyze_file
+from isolated_tests import run_isolated_tests
 from security_audit import run_bandit
 
 FIXTURES_DIR = Path(__file__).resolve().parent.parent / "fixtures"
@@ -24,8 +26,16 @@ FIXTURES_DIR = Path(__file__).resolve().parent.parent / "fixtures"
 APPROVED_REPOS = {
     "demo-repo": FIXTURES_DIR / "demo_repo",
     "demo-repo-risky": FIXTURES_DIR / "demo_repo_risky",
+    "demo-repo-hostile": FIXTURES_DIR / "demo_repo_hostile",
 }
 DEFAULT_REPO = "demo-repo"
+
+# Le scénario « bloqué » évalue une autre version du code de l'étudiante (8/10 réel).
+BLOCKED_VARIANT = FIXTURES_DIR / "demo_repo_blocked"
+
+# Les tests d'évaluation appartiennent à l'évaluateur : un dossier par offre.
+TESTS_ROOT = FIXTURES_DIR / "assessment_tests"
+EVAL_TIMEOUT_S = 5
 
 # Compétences demandées par chaque offre.
 JOB_REQUIREMENTS = {"JOB-BI-001": ["python", "sql", "power_bi"]}
@@ -33,8 +43,8 @@ DEFAULT_JOB = "JOB-BI-001"
 
 DEFAULT_SCENARIO = "success_9_10"
 SCENARIOS = {
-    "success_9_10": {"tests_passed": 9, "anomaly_score": 0.12, "anomaly_flag": False},
-    "blocked_8_10": {"tests_passed": 8, "anomaly_score": 0.71, "anomaly_flag": True},
+    "success_9_10": {"anomaly_score": 0.12, "anomaly_flag": False},
+    "blocked_8_10": {"anomaly_score": 0.71, "anomaly_flag": True},
 }
 
 
@@ -76,12 +86,24 @@ class AssessmentServicer(pb_grpc.AssessmentServiceServicer):
             context.abort(grpc.StatusCode.INVALID_ARGUMENT,
                           f"Offre inconnue : {job_id}")
 
+        # Scénario « bloqué » : on évalue la version du code qui échoue à 8/10.
+        if repo_ref == DEFAULT_REPO and scenario_name == "blocked_8_10":
+            repo_dir = BLOCKED_VARIANT
+
         try:
             findings, skills = audit_repo(repo_dir)
             security = run_bandit(repo_dir)
         except (OSError, SyntaxError, RuntimeError, subprocess.TimeoutExpired) as exc:
             context.abort(grpc.StatusCode.INTERNAL,
                           f"Analyse impossible : {exc}")
+
+        tests = run_isolated_tests(repo_dir, TESTS_ROOT / job_id, EVAL_TIMEOUT_S)
+        if tests["status"] == "timeout":
+            context.abort(grpc.StatusCode.DEADLINE_EXCEEDED,
+                          f"Délai d'évaluation dépassé ({EVAL_TIMEOUT_S} s) : processus arrêté")
+        if tests["status"] != "completed":
+            context.abort(grpc.StatusCode.INTERNAL,
+                          "Exécution isolée des tests impossible")
 
         to_demonstrate = [s for s in required if s not in skills]
         suffix = request.submission_id.removeprefix("SUB-")
@@ -90,8 +112,8 @@ class AssessmentServicer(pb_grpc.AssessmentServiceServicer):
             assessment_id=f"ASSESS-{suffix}",
             submission_id=request.submission_id,
             job_id=job_id,
-            tests_passed=data["tests_passed"],
-            tests_total=10,
+            tests_passed=tests["passed"],
+            tests_total=tests["total"],
             ast_findings=[pb.AstFinding(**f) for f in findings],
             security_findings=[pb.SecurityFinding(**f) for f in security],
             skills_with_evidence=skills,
