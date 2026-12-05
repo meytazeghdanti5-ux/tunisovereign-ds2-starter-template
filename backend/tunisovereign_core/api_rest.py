@@ -1,9 +1,4 @@
 from uuid import uuid4
-from agent.service import resume_case
-from rest_framework.response import Response
-from rest_framework.views import APIView
-
-from .assessment_service import evaluate_and_start_case
 
 from django.db import transaction
 from django.shortcuts import get_object_or_404
@@ -14,10 +9,20 @@ from rest_framework.generics import (
     ListCreateAPIView,
     UpdateAPIView,
 )
-from rest_framework.permissions import BasePermission, IsAuthenticated
-
 from rest_framework.permissions import AllowAny, BasePermission, IsAuthenticated
-from .models import InternshipOffer, ProjectSubmission, SkillReview, StakeholderUser
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from agent.service import resume_case
+
+from .assessment_service import evaluate_and_start_case
+from .models import (
+    InternshipOffer,
+    ProjectAssessment,
+    ProjectSubmission,
+    SkillReview,
+    StakeholderUser,
+)
 from .serializers import (
     InternshipOfferSerializer,
     ProjectSubmissionSerializer,
@@ -25,6 +30,7 @@ from .serializers import (
     StudentRegistrationSerializer,
     SubmissionAccessSerializer,
 )
+
 
 class InternshipOfferListView(ListAPIView):
     permission_classes = [IsAuthenticated]
@@ -163,6 +169,21 @@ class DashboardEventsView(APIView):
             }
             for review in reviews
         )
+        assessments = ProjectAssessment.objects.select_related("submission").order_by(
+            "-created_at", "-pk"
+        )[:50]
 
+        events.extend(
+            {
+                "id": f"assessment-{assessment.pk}",
+                "type": "assessment_completed",
+                "date": assessment.created_at,
+                "status": assessment.status,
+                "submission_id": assessment.submission.reference,
+                "tests_passed": assessment.tests_passed,
+                "tests_total": assessment.tests_total,
+            }
+            for assessment in assessments
+        )
         events.sort(key=lambda event: (event["date"], event["id"]), reverse=True)
         return Response(events[:50])
