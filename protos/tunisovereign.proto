@@ -1,32 +1,61 @@
 syntax = "proto3";
 package tunisovereign;
 
-service TelemetryIngestService {
-  rpc StreamTelemetry (stream TelemetryPacket) returns (IngestAck);
-  rpc TriggerUrgentAudit (AuditRequest) returns (AuditResponse);
+service AssessmentService {
+  // Django demande l'évaluation d'une soumission
+  rpc EvaluateSubmission (EvaluationRequest) returns (EvaluationResponse);
+  // Le simulateur envoie un flux d'événements d'évaluation
+  rpc StreamAssessmentEvents (stream AssessmentEvent) returns (IngestAck);
 }
 
-message TelemetryPacket {
-  string node_code = 1;
-  string governorate = 2;
-  string metric_type = 3;
-  double value = 4;
-  string iso_timestamp = 5;
-  string signature_hmac = 6;
+message EvaluationRequest {
+  string submission_id = 1;   // référence générée par Django, renvoyée telle quelle
+  string job_id = 2;          // ex: JOB-BI-001
+  string repo_ref = 3;        // référence du dépôt de démo approuvé
+  string demo_scenario = 4;   // success_9_10 ou blocked_8_10 (défaut : success_9_10)
+}
+
+message AstFinding {
+  string kind = 1;            // ex: function, sql_query
+  string name = 2;
+  int32 line = 3;
+  int32 complexity = 4;       // complexité cyclomatique
+}
+
+message SecurityFinding {
+  string rule_id = 1;
+  string severity = 2;        // LOW, MEDIUM, HIGH (seul HIGH est grave)
+  string message = 3;
+  int32 line = 4;
+}
+
+message EvaluationResponse {
+  string assessment_id = 1;   // ex: ASSESS-001
+  string submission_id = 2;
+  string job_id = 3;
+  int32 tests_passed = 4;     // ex: 9
+  int32 tests_total = 5;      // ex: 10
+  repeated AstFinding ast_findings = 6;
+  repeated SecurityFinding security_findings = 7;
+  repeated string skills_with_evidence = 8;     // ex: python, sql
+  repeated string skills_to_demonstrate = 9;    // ex: power_bi
+  double anomaly_score = 10;
+  bool anomaly_flag = 11;
+  string status = 12;         // statut de l'évaluation : completed
+}
+
+message AssessmentEvent {
+  string event_id = 1;
+  string submission_id = 2;
+  string region = 3;
+  string metric_type = 4;     // ex: failure_rate, duration
+  double value = 5;
+  string iso_timestamp = 6;
+  string signature_hmac = 7;
 }
 
 message IngestAck {
   int32 accepted_count = 1;
   bool anomaly_triggered = 2;
   string agent_thread_id = 3;
-}
-
-message AuditRequest {
-  string node_code = 1;
-  string reason = 2;
-}
-
-message AuditResponse {
-  string status = 1;
-  string tx_hash = 2;
 }
