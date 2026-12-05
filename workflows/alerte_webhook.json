@@ -61,6 +61,31 @@
       ],
       "id": "9256a7c7-8873-411f-8ce0-1fcd6dae2367",
       "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "fromEmail": "fatmawahabi2005@gmail.com",
+        "toEmail": "fatmawahabi2005@gmail.com",
+        "subject": "Alerte TuniSkill-DID",
+        "emailFormat": "text",
+        "text": "={{ $('Edit Fields').item.json.message }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        592,
+        48
+      ],
+      "id": "854fa5db-d13b-4e59-8dfb-138fc4f665b7",
+      "name": "Send an Email",
+      "webhookId": "584a0f1e-d4b4-44a0-bd18-6be5432699de",
+      "credentials": {
+        "smtp": {
+          "id": "bQJ86npjqCuVW8PJ",
+          "name": "SMTP account"
+        }
+      }
     }
   ],
   "pinData": {},
@@ -86,6 +111,17 @@
           }
         ]
       ]
+    },
+    "Send a text message": {
+      "main": [
+        [
+          {
+            "node": "Send an Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
   "active": false,
@@ -93,7 +129,7 @@
     "executionOrder": "v1",
     "binaryMode": "separate"
   },
-  "versionId": "58dc0f6d-ea63-4e2f-a335-fd263add6189",
+  "versionId": "72375e03-cc83-4274-a7b8-d502bfec7bf5",
   "meta": {
     "templateCredsSetupCompleted": true,
     "instanceId": "eebddd52b25262576b60e7b10d76258fab6c2cca057361668b5760cff56f4292"
