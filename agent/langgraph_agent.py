@@ -1,100 +1,129 @@
-import os
-import sys
-from typing import TypedDict, List
-
-sys.path.append(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from agent.skills.tunisovereign_skills import (
-    DarjaDialectParserSkill,
-    TelemetryAnomalySkill,
-    ZKContractSettlementSkill,
+"""Graphe LangGraph Track 6 : audit -> comparaison -> question -> pause mentor -> décision."""
+from langgraph.checkpoint.memory import MemorySaver
+from langgraph.graph import END, START, StateGraph
+from langgraph.types import interrupt
+from agent.llm import LLMClient, explain_gap_darja, generate_oral_question
+from agent.fixtures import HOLDER_DID, JOB
+from agent.issuer import get_issuer
+from agent.skills.track6_skills import (
+    JobMarketSkillGapAnalyzerSkill, PythonASTArchitectureAuditorSkill,
+    W3CVerifiableCredentialMinterSkill,
 )
-from mcp_server.tunisovereign_mcp import calculate_sovereign_quota_allocation
+from agent.state import REQUIRED_SKILL, AgentState, decide
+from agent.context import context_line
 
-
-class SovereignAgentState(TypedDict):
-    thread_id: str
-    node_code: str
-    darja_input: str
-    moisture_pct: float
-    temp_c: float
-    flow_l_min: float
-    parsed_intent: dict
-    anomaly_report: dict
-    mcp_allocation: dict
-    zk_receipt: dict
-    skills_trace: List[str]
-    final_explanation: str
-
-
-def run_sovereign_agent_loop(initial_state: SovereignAgentState) -> SovereignAgentState:
-    '''
-    Executes the 5-node Stateful Agent Loop (Intake -> Anomaly Skill -> FastMCP Tool
-    -> Policy Self-Correction Gate -> ZK & Smart Contract Settlement Skill).
-    '''
-    state = dict(initial_state)
-    state["skills_trace"] = []
-
-    # Node 1: Darja Voice/SMS Intent Skill
-    s1 = DarjaDialectParserSkill()
-    state["parsed_intent"] = s1.execute(state["darja_input"])
-    state["skills_trace"].append(s1.skill_name)
-
-    # Node 2: ML Telemetry Anomaly Verification Skill
-    s2 = TelemetryAnomalySkill()
-    state["anomaly_report"] = s2.execute(
-        state["moisture_pct"], state["temp_c"], state["flow_l_min"]
-    )
-    state["skills_trace"].append(s2.skill_name)
-
-    # Node 3: Invoke Custom Python FastMCP Tool
-    gov = state["parsed_intent"]["governorate"]
-    req_units = state["parsed_intent"]["requested_units"]
-    mcp_res = calculate_sovereign_quota_allocation(
-        governorate=gov,
-        soil_moisture_pct=state["moisture_pct"],
-        temp_c=state["temp_c"],
-        requested_units=req_units,
-    )
-    state["mcp_allocation"] = mcp_res
-    state["skills_trace"].append("FastMCP::calculate_sovereign_quota_allocation")
-
-    # Node 4 & 5: Policy Gate + ZK Commitment & Smart Contract Settlement Skill
-    s3 = ZKContractSettlementSkill()
-    state["zk_receipt"] = s3.execute(
-        node_code=state["node_code"],
-        governorate=gov,
-        approved_units=mcp_res["approved_units"],
-        max_quota=mcp_res["max_daily_quota"],
-        thread_id=state["thread_id"],
-    )
-    state["skills_trace"].append(s3.skill_name)
-
-    state["final_explanation"] = (
-        f"[TuniSovereign-AI Agent | Thread {state['thread_id']}] "
-        f"Parsed Darja request for {gov} (Node {state['node_code']}). "
-        f"Anomaly status: {state['anomaly_report']['severity']} "
-        f"(confidence={state['anomaly_report']['anomaly_confidence']}). "
-        f"MCP approved {mcp_res['approved_units']} units (<= {mcp_res['max_daily_quota']} max quota). "
-        f"Anchored ZK Commitment {state['zk_receipt']['zk_commitment_hash'][:18]}... "
-        f"in Tx {state['zk_receipt']['tx_hash'][:18]}..."
-    )
-    return state
-
-
-if __name__ == "__main__":
-    sample_state: SovereignAgentState = {
-        "thread_id": "ds2-kasserine-2026-001",
-        "node_code": "KAS-SBEITLA-PLOT-04",
-        "darja_input": "Ya khouya fi Kasserine el sonda habtet 28% wel skhana 37 darja, lazmenna maa urgent!",
-        "moisture_pct": 28.4,
-        "temp_c": 37.2,
-        "flow_l_min": 182.0,
-        "parsed_intent": {},
-        "anomaly_report": {},
-        "mcp_allocation": {},
-        "zk_receipt": {},
-        "skills_trace": [],
-        "final_explanation": "",
+auditor = PythonASTArchitectureAuditorSkill()
+gap_analyzer = JobMarketSkillGapAnalyzerSkill()
+minter = W3CVerifiableCredentialMinterSkill(issuer=get_issuer())
+llm = LLMClient()
+def initial_state(assessment: dict) -> AgentState:
+    """Entrée du graphe : le résultat d'évaluation (M2) + l'offre + le titulaire."""
+    return {
+        **assessment,
+        "required_skills": JOB["required_skills"],
+        "holder_did": assessment.get("holder_did") or HOLDER_DID,
+        "review": None,
+        "credential_id": None,
+        "trace": [],
     }
-    out = run_sovereign_agent_loop(sample_state)
-    print(out["final_explanation"])
+
+
+def audit(state: AgentState) -> dict:
+    s = auditor.run(dict(state))
+    line = (
+        f"audit: {s['assessment_id']} -> tests {state['tests_passed']}/{state['tests_total']} "
+        f"({s['pass_rate']:.0%}), constats graves: {s['high_severity_count']}"
+    )
+    return {"trace": [line, context_line("audit")]}
+
+
+def compare(state: AgentState) -> dict:
+    r = gap_analyzer.run(state["job_id"], state.get("skills_with_evidence", []))
+    gap = {"covered": r["covered"], "missing": r["missing"]}
+    return {
+        "required_skills": r["required_skills"],
+        "gap_report": gap,
+         "trace": [
+            context_line("compare"),
+            f"mcp resource skills://job/{state['job_id']} -> exigences {r['required_skills']}",
+            f"mcp tool match_evidence -> couvertes={gap['covered']} manquantes={gap['missing']}",
+        ],
+    }
+
+
+def ask_question(state: AgentState) -> dict:
+    question, q_src = generate_oral_question(llm, state)
+    explanation, e_src = explain_gap_darja(llm, state)
+    return {
+        "oral_question": question,
+        "explanation_darja": explanation,
+        "trace": [
+            f"question d'oral ({q_src}): {question}",
+            f"explication darja ({e_src}): {explanation}",
+        ],
+    }
+
+def await_review(state: AgentState) -> dict:
+    """Pause : le graphe s'arrête ici jusqu'à ce que la revue du mentor arrive."""
+    review = interrupt({"submission_id": state["submission_id"], "question": state["oral_question"]})
+    return {"review": review, "trace": [f"revue reçue: {review}"]}
+
+
+def decide_node(state: AgentState) -> dict:
+    decision, reason = decide(state)
+    return {"decision": decision, "decision_reason": reason, "trace": [f"décision: {decision} ({reason})"]}
+
+
+def issue(state: AgentState) -> dict:
+    result = minter.run(
+        submission_id=state["submission_id"],
+        review=state["review"],
+        holder_did=state["holder_did"],
+        skill=REQUIRED_SKILL,
+    )
+    return {
+        "credential_id": result["credential_id"],
+        "trace": [
+            context_line("issue"),
+            f"skill W3CVerifiableCredentialMinterSkill -> {result['credential_id']} pour {REQUIRED_SKILL}",
+        ],
+    }
+
+def request_evidence(state: AgentState) -> dict:
+    decision, reason = decide(state)
+    return {
+        "decision": decision,
+        "decision_reason": reason,
+        "credential_id": None,
+        "trace": [f"nouvelle demande de preuves: {reason}"],
+    }
+
+
+def route_after_compare(state: AgentState) -> str:
+    # Seuil ou sécurité en échec : inutile de solliciter le mentor.
+    return "request_evidence" if decide(state)[0] == "request_more_evidence" else "ask_question"
+
+
+def route_after_decision(state: AgentState) -> str:
+    return {"issue": "issue", "waiting_review": "await_review"}.get(state["decision"], "request_evidence")
+
+
+def build_graph(checkpointer=None):
+    g = StateGraph(AgentState)
+    g.add_node("audit", audit)
+    g.add_node("compare", compare)
+    g.add_node("ask_question", ask_question)
+    g.add_node("await_review", await_review)
+    g.add_node("decide_node", decide_node)
+    g.add_node("issue", issue)
+    g.add_node("request_evidence", request_evidence)
+
+    g.add_edge(START, "audit")
+    g.add_edge("audit", "compare")
+    g.add_conditional_edges("compare", route_after_compare, ["ask_question", "request_evidence"])
+    g.add_edge("ask_question", "await_review")
+    g.add_edge("await_review", "decide_node")
+    g.add_conditional_edges("decide_node", route_after_decision, ["issue", "await_review", "request_evidence"])
+    g.add_edge("issue", END)
+    g.add_edge("request_evidence", END)
+    return g.compile(checkpointer=checkpointer or MemorySaver())
