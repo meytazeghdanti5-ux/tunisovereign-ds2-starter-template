@@ -16,6 +16,7 @@ class StakeholderUser(AbstractUser):
     )
     governorate = models.CharField(max_length=64, db_index=True, default="Kasserine")
     wallet_address = models.CharField(max_length=42, blank=True, null=True)
+    holder_did = models.CharField(max_length=128, blank=True, null=True, unique=True)
     preferred_dialect = models.CharField(max_length=16, default="ar-TN")
 
 class Skill(models.Model):
