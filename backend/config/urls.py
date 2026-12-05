@@ -17,6 +17,7 @@ Including another URLconf
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from tunisovereign_core.api_rest import (
     InternshipOfferListView,
+    MarketDataView,
     ProjectSubmissionCreateView,
     SkillReviewCreateView,
     StudentRegistrationView,
@@ -66,4 +67,5 @@ urlpatterns = [
         name="submission-access-update",
     ),
     path("api/events/", DashboardEventsView.as_view(), name="dashboard-events"),
+    path("api/market-data/", MarketDataView.as_view(), name="market-data"),
 ] 

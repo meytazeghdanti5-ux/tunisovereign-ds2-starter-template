@@ -2,6 +2,9 @@ from uuid import uuid4
 
 from django.db import transaction
 from django.shortcuts import get_object_or_404
+from rest_framework import status
+from rest_framework.response import Response
+from rest_framework.views import APIView
 from rest_framework.exceptions import ValidationError
 from rest_framework.generics import (
     CreateAPIView,
@@ -10,14 +13,12 @@ from rest_framework.generics import (
     UpdateAPIView,
 )
 from rest_framework.permissions import AllowAny, BasePermission, IsAuthenticated
-from rest_framework.response import Response
-from rest_framework.views import APIView
-
 from agent.service import resume_case
 
 from .assessment_service import evaluate_and_start_case
 from .models import (
     InternshipOffer,
+    MarketObservation,
     ProjectAssessment,
     ProjectSubmission,
     SkillReview,
@@ -29,6 +30,7 @@ from .serializers import (
     SkillReviewSerializer,
     StudentRegistrationSerializer,
     SubmissionAccessSerializer,
+    MarketObservationSerializer,
 )
 
 
@@ -139,6 +141,7 @@ class SubmissionAccessUpdateView(UpdateAPIView):
     def get_queryset(self):
         return ProjectSubmission.objects.select_for_update()
 
+
 class DashboardEventsView(APIView):
     permission_classes = [IsUniversityAdmin]
 
@@ -187,3 +190,24 @@ class DashboardEventsView(APIView):
         )
         events.sort(key=lambda event: (event["date"], event["id"]), reverse=True)
         return Response(events[:50])
+
+class MarketDataView(APIView):
+    permission_classes = [IsUniversityAdmin]
+
+    def post(self, request):
+        serializer = MarketObservationSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+
+        fields = serializer.validated_data
+        observation, created = MarketObservation.objects.update_or_create(
+            source=fields["source"],
+            indicator=fields["indicator"],
+            country=fields["country"],
+            year=fields["year"],
+            defaults={"value": fields["value"]},
+        )
+
+        return Response(
+            MarketObservationSerializer(observation).data,
+            status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
+        )
