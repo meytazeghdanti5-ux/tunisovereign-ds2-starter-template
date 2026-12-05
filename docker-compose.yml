@@ -108,6 +108,7 @@ services:
 
   n8n-boundary:
     image: docker.n8n.io/n8nio/n8n:latest
+    entrypoint: ["/bin/sh", "-c", "n8n import:workflow --separate --input=/workflows/ ; exec n8n start"]
     environment:
       N8N_PORT: "5678"
       GENERIC_TIMEZONE: Africa/Tunis
