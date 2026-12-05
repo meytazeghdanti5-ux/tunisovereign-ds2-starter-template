@@ -7,7 +7,9 @@ Métriques : précision, rappel, F1 pour la classe « anomalie ».
 
 Usage :
     python simulator/anomaly_model.py
+    python simulator/anomaly_model.py --contamination 0.15 --n-estimators 100
 """
+import argparse
 from pathlib import Path
 
 import joblib
@@ -20,10 +22,11 @@ RANDOM_STATE = 42
 CONTAMINATION = 0.08  # part d'anomalies attendue dans l'entraînement
 
 
-def train_model(train: pd.DataFrame) -> IsolationForest:
+def train_model(train: pd.DataFrame, contamination: float = CONTAMINATION,
+                n_estimators: int = 200) -> IsolationForest:
     model = IsolationForest(
-        n_estimators=200,
-        contamination=CONTAMINATION,
+        n_estimators=n_estimators,
+        contamination=contamination,
         random_state=RANDOM_STATE,
     )
     model.fit(train[FEATURES])  # non supervisé : aucune étiquette utilisée
@@ -47,11 +50,20 @@ def evaluate(y_true, y_pred) -> dict:
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--contamination", type=float, default=CONTAMINATION,
+                        help="part d'anomalies attendue par le modèle")
+    parser.add_argument("--n-estimators", type=int, default=200)
+    args = parser.parse_args()
+
     data = Path("data")
     train = pd.read_csv(data / "history_train.csv", parse_dates=["timestamp"])
     test = pd.read_csv(data / "history_test.csv", parse_dates=["timestamp"])
 
-    model = train_model(train)
+    model = train_model(train, args.contamination, args.n_estimators)
+    print(f"Paramètres : contamination={args.contamination}, "
+          f"n_estimators={args.n_estimators}, graine={RANDOM_STATE}, "
+          f"variables={FEATURES}")
     for name, df in [("entraînement", train), ("TEST (jeu distinct)", test)]:
         m = evaluate(df["is_anomaly"], predict_anomalies(model, df))
         print(f"{name}: précision={m['precision']:.3f}  rappel={m['recall']:.3f}  "

@@ -31,6 +31,7 @@ def generate_history(start: str, n_days: int, anomaly_ratio: float = 0.08,
     rows = []
     for ts in stamps:
         exam = ts.month in EXAM_MONTHS
+
         weekend = ts.day_of_week >= 5
         night = ts.hour < 6
         for region in REGIONS:
