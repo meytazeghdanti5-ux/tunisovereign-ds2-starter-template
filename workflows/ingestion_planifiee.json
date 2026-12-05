@@ -1,0 +1,115 @@
+{
+  "name": "Ingestion ouverte planifiée",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "triggerAtHour": 8
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.4,
+      "position": [
+        -160,
+        -16
+      ],
+      "id": "d0f9adfb-36f0-44cc-8e0f-7ce8d959bad2",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "url": "https://api.worldbank.org/v2/country/TN/indicator/SL.UEM.1524.ZS?format=json&per_page=5",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        64,
+        -16
+      ],
+      "id": "a913b949-3a78-473d-8c6a-8e7772e88311",
+      "name": "HTTP Request"
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all()\n  .map(i => i.json)\n  .filter(r => r.value !== null && r.value !== undefined)\n  .map(r => ({ json: {\n    source: \"worldbank\",\n    indicator: r.indicator.value,\n    country: r.country.value,\n    year: r.date,\n    value: r.value\n  }}));"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        288,
+        -16
+      ],
+      "id": "adf8011f-6f9c-44d4-83b3-709d01818b48",
+      "name": "Code in JavaScript"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://backend:8000/api/offers/",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        512,
+        -16
+      ],
+      "id": "fc76bf8f-2707-45c9-af20-ed618631d2d8",
+      "name": "HTTP Request1",
+      "onError": "continueRegularOutput"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Code in JavaScript",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code in JavaScript": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "4e5e188d-e474-4963-88ef-bb9c0764b087",
+  "meta": {
+    "instanceId": "eebddd52b25262576b60e7b10d76258fab6c2cca057361668b5760cff56f4292"
+  },
+  "nodeGroups": [],
+  "id": "Z4Uz1wMVrUr8qBhK",
+  "tags": []
+}
