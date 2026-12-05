@@ -1,5 +1,6 @@
 from uuid import uuid4
 
+from datetime import timezone
 
 from django.db import transaction
 from django.shortcuts import get_object_or_404
@@ -113,6 +114,9 @@ class SkillReviewCreateView(CreateAPIView):
                 "review_id": str(review.pk),
                 "skill": skill.code,
                 "decision": review.decision,
+                "reviewed_at": review.created_at.astimezone(timezone.utc)
+                .isoformat(timespec="seconds")
+                .replace("+00:00", "Z"),
             }
             def resume_and_save_credential():
                 result = resume_case(submission.reference, review_payload)
