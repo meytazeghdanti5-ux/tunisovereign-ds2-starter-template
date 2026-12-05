@@ -137,3 +137,16 @@ class MarketObservation(models.Model):
                 name="unique_market_observation",
             ),
         ]
+class VerifiableCredential(models.Model):
+    submission = models.OneToOneField(
+        ProjectSubmission,
+        on_delete=models.PROTECT,
+        related_name="credential",
+    )
+    credential_id = models.CharField(max_length=255, unique=True)
+    vc = models.JSONField()
+    credential_hash = models.CharField(max_length=66)
+    tx_hash = models.CharField(max_length=66)
+    chain_id = models.PositiveBigIntegerField()
+    block_number = models.PositiveBigIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
