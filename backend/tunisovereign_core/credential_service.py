@@ -25,6 +25,10 @@ def save_credential(submission, credential):
             )
         document = existing.vc
 
+    contract_address = credential.get("contract_address")
+    if not contract_address and existing is not None:
+        contract_address = existing.contract_address
+
     saved, _ = VerifiableCredential.objects.update_or_create(
         submission=submission,
         defaults={
@@ -32,6 +36,7 @@ def save_credential(submission, credential):
             "vc": document,
             "credential_hash": credential["credential_hash"],
             "tx_hash": credential["tx_hash"],
+            "contract_address": contract_address,
             "chain_id": credential["chain_id"],
             "block_number": credential["block_number"],
         },

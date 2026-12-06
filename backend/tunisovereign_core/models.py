@@ -148,6 +148,7 @@ class VerifiableCredential(models.Model):
     vc = models.JSONField()
     credential_hash = models.CharField(max_length=66)
     tx_hash = models.CharField(max_length=66)
+    contract_address = models.CharField(max_length=42, blank=True, null=True)
     chain_id = models.PositiveBigIntegerField()
     block_number = models.PositiveBigIntegerField()
     created_at = models.DateTimeField(auto_now_add=True)
