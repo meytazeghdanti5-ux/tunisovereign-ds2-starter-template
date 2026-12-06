@@ -9,14 +9,20 @@ dit si le modèle IsolationForest juge l'échantillon anormal. Le contrat gRPC
 ne renvoie qu'un accusé par flux, d'où un flux court par échantillon pour
 connaître le verdict de chaque région.
 
-Sortie : data/ml_outputs.csv, destiné au dashboard (anomalies et prévisions).
+Sorties :
+  - data/ml_outputs.csv   : tableau complet (non versionné) ;
+  - data/ml_outputs.json  : même contenu pour le dashboard (non versionné par défaut).
+Le fichier versionné lu par le dashboard est généré volontairement avec :
+    python simulator/stream_client.py --json-out fixtures/ml_outputs.json
 
 Usage :
     python simulator/stream_client.py --limit 200          # essai rapide
     python simulator/stream_client.py                      # historique de test complet
     python simulator/stream_client.py --delay 0.05         # défilement visible (vidéo)
+    python simulator/stream_client.py --json-out fixtures/ml_outputs.json   # fichier du dashboard
 """
 import argparse
+import json
 import sys
 import time
 from pathlib import Path
@@ -47,6 +53,48 @@ def sample_events(row, number: int):
     ]
 
 
+def build_points(history: pd.DataFrame) -> list:
+    """Un point par région et par instant, au format lu par le dashboard."""
+    points = []
+    for row in history.itertuples(index=False):
+        forecast = None if pd.isna(row.forecast_failure_rate) \
+            else round(float(row.forecast_failure_rate), 4)
+        points.append({
+            "date": row.timestamp.isoformat(),
+            "region": row.region,
+            "value": round(float(row.failure_rate), 4),
+            "forecast": forecast,
+            "anomaly": bool(row.anomaly_detected),
+            "injected": bool(row.is_anomaly),
+            "duration_s": round(float(row.duration_s), 2),
+            "submissions": int(row.submissions),
+            "thread_id": row.thread_id,
+        })
+    return points
+
+
+def write_json(path, metrics: dict, mae_normal: float, window: int, source: str, points: list):
+    """JSON valide, un point par ligne (lisible et facile à comparer dans Git)."""
+    header = {
+        "source": source,
+        "window": window,
+        "n_points": len(points),
+        "n_detected": sum(p["anomaly"] for p in points),
+        "n_injected": sum(p["injected"] for p in points),
+        "precision": round(metrics["precision"], 3),
+        "recall": round(metrics["recall"], 3),
+        "f1": round(metrics["f1"], 3),
+        "mae_normal": round(mae_normal, 4),
+    }
+    lines = ["{", '"metrics": ' + json.dumps(header, allow_nan=False) + ",", '"points": [']
+    for index, point in enumerate(points):
+        comma = "," if index < len(points) - 1 else ""
+        lines.append(json.dumps(point, ensure_ascii=False, allow_nan=False) + comma)
+    lines += ["]", "}"]
+    Path(path).parent.mkdir(parents=True, exist_ok=True)
+    Path(path).write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--input", default="data/history_test.csv")
@@ -55,6 +103,8 @@ def main():
     parser.add_argument("--delay", type=float, default=0.0, help="pause entre échantillons (s)")
     parser.add_argument("--window", type=int, default=WINDOW)
     parser.add_argument("--out", default="data/ml_outputs.csv")
+    parser.add_argument("--json-out", default="data/ml_outputs.json",
+                        help="fichier JSON pour le dashboard (fixtures/ml_outputs.json pour la version versionnée)")
     args = parser.parse_args()
 
     history = pd.read_csv(args.input, parse_dates=["timestamp"])
@@ -99,7 +149,9 @@ def main():
           f"(VP={metrics['tp']} FP={metrics['fp']} FN={metrics['fn']} VN={metrics['tn']})")
     print(f"Prévision glissante (fenêtre {args.window}) : erreur moyenne sur points normaux = "
           f"{normal['forecast_error'].mean():.4f}")
-    print(f"Résultats écrits dans {args.out}")
+    write_json(args.json_out, metrics, float(normal["forecast_error"].mean()),
+               args.window, Path(args.input).name, build_points(history))
+    print(f"Résultats écrits dans {args.out} et {args.json_out}")
 
 
 if __name__ == "__main__":
