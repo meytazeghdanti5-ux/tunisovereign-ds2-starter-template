@@ -53,13 +53,14 @@ L'émission est refusée (`PermissionError`) si :
   "credential_hash": "0x...",
   "tx_hash": "0x...",
   "block_number": 7,
-  "chain_id": 31337
+  "chain_id": 31337,
+  "contract_address": "0x..."
 }
 ```
 
 - `status` : `anchored` (nouvelle émission) ou `already_anchored` (rejeu avec le même `credential_id`).
-- En cas de `already_anchored`, `vc` vaut `null` : M1 conserve la VC déjà stockée dans le champ `credential` et ne l'écrase pas.
-- Le résultat est sérialisable en JSON : M1 le stocke tel quel dans `ProjectSubmission.credential`.
+- En cas de `already_anchored`, `vc` vaut `null` : M1 conserve la VC déjà stockée dans `VerifiableCredential.vc` et ne l'écrase pas.
+- Le résultat est sérialisable en JSON. Côté Django, `ProjectSubmission.credential` pointe vers le modèle `VerifiableCredential` : la VC est stockée dans `VerifiableCredential.vc`, et les champs du reçu (`status`, `credential_hash`, `tx_hash`, `block_number`, `chain_id`, `contract_address`) dans des champs séparés.
 
 ## 6. Attestation (VC) : exemple
 
@@ -127,6 +128,10 @@ Recommandation : passer `trusted_issuers` (ensemble de DID d'émetteurs reconnus
 Déploiement (Anvil démarré) : `python -m contracts.web3_zk_client deploy`. La commande affiche la ligne `$env:LEDGER_ADDRESS = "0x..."` à exécuter dans PowerShell. L'adresse change à chaque redémarrage d'Anvil.
 
 Dépendances : `cryptography`, `web3`, `py-solc-x` (dans `requirements.txt`).
+
+**Recréer la démo après réinitialisation d'Anvil** : relancer `anvil`, déployer le contrat avec `python -m contracts.web3_zk_client deploy`, copier la ligne `$env:LEDGER_ADDRESS = "0x..."` dans le terminal, puis relancer le parcours. Les attestations déjà émises restent valides, mais ne sont plus retrouvées sur la nouvelle chaîne : il faut les ré-ancrer.
+
+**Docker** : lancer Anvil avec `--host 0.0.0.0` et mettre `WEB3_RPC_URL=http://anvil:8545` (nom du service Compose). Aucune clé privée n'est nécessaire : le client utilise le premier compte débloqué d'Anvil. Sur un Anvil neuf, le premier déploiement donne toujours l'adresse `0x5FbDB2315678afecb367f032d93F642f64180aa3`. Le compilateur Solidity est téléchargé au premier lancement : l'installer dans l'image avec `python -c "import solcx; solcx.install_solc('0.8.28')"`.
 
 ## 12. Limites connues
 

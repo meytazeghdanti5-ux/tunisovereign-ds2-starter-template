@@ -77,12 +77,14 @@ class LedgerTests(unittest.TestCase):
         first = issue_and_anchor(req, rev, self.w3, self.address)
         self.assertEqual(first["status"], "anchored")
         self.assertEqual(first["credential_id"], "VC-SUB-777")
+        self.assertEqual(first["contract_address"], self.address)
         res = verify_credential(first["vc"], self.address, {self.issuer}, self.w3)
         self.assertTrue(res["valid"])
         again = issue_and_anchor(req, rev, self.w3, self.address)
         self.assertEqual(again["status"], "already_anchored")
         self.assertEqual(again["tx_hash"], first["tx_hash"])
         self.assertEqual(again["credential_hash"], first["credential_hash"])
+        self.assertEqual(again["contract_address"], self.address)
 
     def test_issue_and_anchor_refuses_unvalidated(self):
         req = {**REQUEST, "credential_id": "VC-SUB-888", "submission_id": "SUB-888", "review_id": "REV-888"}
