@@ -1,0 +1,140 @@
+{
+  "name": "Alerte TuniSkill webhook",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "alerte-skill",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.2,
+      "position": [
+        0,
+        0
+      ],
+      "id": "855cbd20-0ceb-4137-a03c-17ae443c5931",
+      "name": "Webhook",
+      "webhookId": "eae554a7-d9ce-47e7-bcce-9deb71740954"
+    },
+    {
+      "parameters": {
+        "chatId": "5105470672",
+        "text": "={{ $json.message }}",
+        "additionalFields": {}
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        368,
+        48
+      ],
+      "id": "a4931e31-6262-4224-aec0-9f46a533754b",
+      "name": "Send a text message",
+      "webhookId": "8641378d-fce3-47ac-9162-61b736eadc00",
+      "credentials": {
+        "telegramApi": {
+          "id": "fWRRd8h34Wxj9vko",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "7424159f-c068-4ff1-990c-5253d973d75c",
+              "name": "message",
+              "value": "=Alerte TuniSkill-DID : {{ $('Webhook').item.json.body.type }} pour {{ $('Webhook').item.json.body.submission_id }} ({{ $('Webhook').item.json.body.state }})",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        224,
+        0
+      ],
+      "id": "9256a7c7-8873-411f-8ce0-1fcd6dae2367",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "fromEmail": "fatmawahabi2005@gmail.com",
+        "toEmail": "fatmawahabi2005@gmail.com",
+        "subject": "Alerte TuniSkill-DID",
+        "emailFormat": "text",
+        "text": "={{ $('Edit Fields').item.json.message }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.emailSend",
+      "typeVersion": 2.1,
+      "position": [
+        592,
+        48
+      ],
+      "id": "854fa5db-d13b-4e59-8dfb-138fc4f665b7",
+      "name": "Send an Email",
+      "webhookId": "584a0f1e-d4b4-44a0-bd18-6be5432699de",
+      "credentials": {
+        "smtp": {
+          "id": "bQJ86npjqCuVW8PJ",
+          "name": "SMTP account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a text message": {
+      "main": [
+        [
+          {
+            "node": "Send an Email",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "72375e03-cc83-4274-a7b8-d502bfec7bf5",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "eebddd52b25262576b60e7b10d76258fab6c2cca057361668b5760cff56f4292"
+  },
+  "nodeGroups": [],
+  "id": "zV9r2hiAeDXVDIQy",
+  "tags": []
+}
