@@ -75,7 +75,8 @@ class W3CVerifiableCredentialMinterSkill:
     def __init__(self, issuer: Callable = fixture_issuer):
         self._issuer = issuer
 
-    def run(self, submission_id: str, review: dict | None, holder_did: str, skill: str = "sql") -> dict:
+    def run(self, submission_id: str, review: dict | None, holder_did: str,
+            skill: str = "sql", issued_at: str | None = None) -> dict:
         if not submission_id:
             raise SkillInputError("submission_id obligatoire.")
         if not holder_did or not holder_did.startswith("did:"):
@@ -89,9 +90,12 @@ class W3CVerifiableCredentialMinterSkill:
             "decision": review.get("decision"),
             "skill": skill,
             "holder_did": holder_did,
+            "issued_at": issued_at,
         }
         try:
             result = self._issuer(payload)
+        except PermissionError as exc:
+            raise SkillNotAuthorizedError(str(exc)) from exc
         except Exception as exc:
             raise SkillUnavailableError(f"Service d'émission indisponible : {exc}") from exc
         if "credential_id" not in result:
