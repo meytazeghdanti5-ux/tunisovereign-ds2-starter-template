@@ -1,28 +1,35 @@
 """Graphe LangGraph Track 6 : audit -> comparaison -> question -> pause mentor -> décision."""
+from datetime import datetime, timezone
+
 from langgraph.checkpoint.memory import MemorySaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
-from agent.llm import LLMClient, explain_gap_darja, generate_oral_question
+
+from agent.context import context_line
 from agent.fixtures import HOLDER_DID, JOB
+from agent.issuer import get_issuer, to_jsonable
+from agent.llm import LLMClient, explain_gap_darja, generate_oral_question
 from agent.skills.track6_skills import (
     JobMarketSkillGapAnalyzerSkill, PythonASTArchitectureAuditorSkill,
     W3CVerifiableCredentialMinterSkill,
 )
 from agent.state import REQUIRED_SKILL, AgentState, decide
-from agent.context import context_line
 
 auditor = PythonASTArchitectureAuditorSkill()
 gap_analyzer = JobMarketSkillGapAnalyzerSkill()
-minter = W3CVerifiableCredentialMinterSkill()
+minter = W3CVerifiableCredentialMinterSkill(issuer=get_issuer())
 llm = LLMClient()
+
+
 def initial_state(assessment: dict) -> AgentState:
     """Entrée du graphe : le résultat d'évaluation (M2) + l'offre + le titulaire."""
     return {
         **assessment,
         "required_skills": JOB["required_skills"],
-        "holder_did": HOLDER_DID,
+        "holder_did": assessment.get("holder_did") or HOLDER_DID,
         "review": None,
         "credential_id": None,
+        "credential": None,
         "trace": [],
     }
 
@@ -42,7 +49,7 @@ def compare(state: AgentState) -> dict:
     return {
         "required_skills": r["required_skills"],
         "gap_report": gap,
-         "trace": [
+        "trace": [
             context_line("compare"),
             f"mcp resource skills://job/{state['job_id']} -> exigences {r['required_skills']}",
             f"mcp tool match_evidence -> couvertes={gap['covered']} manquantes={gap['missing']}",
@@ -62,10 +69,13 @@ def ask_question(state: AgentState) -> dict:
         ],
     }
 
+
 def await_review(state: AgentState) -> dict:
     """Pause : le graphe s'arrête ici jusqu'à ce que la revue du mentor arrive."""
     review = interrupt({"submission_id": state["submission_id"], "question": state["oral_question"]})
-    return {"review": review, "trace": [f"revue reçue: {review}"]}
+    # Date fixe de la décision (envoyée par M1, sinon heure de réception) : stable pour les nouvelles tentatives.
+    reviewed_at = (review or {}).get("reviewed_at") or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+    return {"review": review, "reviewed_at": reviewed_at, "trace": [f"revue reçue: {review}"]}
 
 
 def decide_node(state: AgentState) -> dict:
@@ -79,14 +89,22 @@ def issue(state: AgentState) -> dict:
         review=state["review"],
         holder_did=state["holder_did"],
         skill=REQUIRED_SKILL,
+        issued_at=state.get("reviewed_at"),
     )
+    credential = to_jsonable(result)
+    previous = state.get("credential") or {}
+    if credential.get("vc") is None and previous.get("vc"):
+        credential["vc"] = previous["vc"]      # rejeu : ne jamais écraser la VC déjà stockée par None
     return {
         "credential_id": result["credential_id"],
+        "credential": credential,
         "trace": [
             context_line("issue"),
-            f"skill W3CVerifiableCredentialMinterSkill -> {result['credential_id']} pour {REQUIRED_SKILL}",
+            f"skill W3CVerifiableCredentialMinterSkill -> {result['credential_id']} "
+            f"({result.get('status')}) pour {REQUIRED_SKILL}",
         ],
     }
+
 
 def request_evidence(state: AgentState) -> dict:
     decision, reason = decide(state)

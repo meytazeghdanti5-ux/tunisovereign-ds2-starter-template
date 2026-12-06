@@ -8,3 +8,6 @@ pytest>=8.0
 langgraph-checkpoint-postgres>=2.0
 faster-whisper>=1.0
 av>=14,<16
+cryptography>=42
+web3[tester]>=7.3
+py-solc-x>=2.0.3

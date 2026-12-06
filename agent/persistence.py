@@ -1,6 +1,7 @@
 """Checkpoints LangGraph dans PostgreSQL : le dossier survit à un redémarrage."""
 import os
 from contextlib import contextmanager
+from urllib.parse import quote_plus
 
 from dotenv import load_dotenv
 from langgraph.checkpoint.postgres import PostgresSaver
@@ -10,9 +11,16 @@ load_dotenv()
 
 def database_url() -> str:
     url = os.getenv("DATABASE_URL")
-    if not url:
-        raise RuntimeError("DATABASE_URL absente (voir .env)")
-    return url
+    if url:
+        return url
+    name = os.getenv("POSTGRES_DB")
+    if not name:
+        raise RuntimeError("DATABASE_URL ou POSTGRES_DB absente (voir .env)")
+    user = quote_plus(os.getenv("POSTGRES_USER", "postgres"))
+    password = quote_plus(os.getenv("POSTGRES_PASSWORD", ""))
+    host = os.getenv("POSTGRES_HOST", "localhost")
+    port = os.getenv("POSTGRES_PORT", "5432")
+    return f"postgresql://{user}:{password}@{host}:{port}/{name}"
 
 
 @contextmanager

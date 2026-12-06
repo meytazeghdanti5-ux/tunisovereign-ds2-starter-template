@@ -16,27 +16,48 @@ for sub, scenario in cas:
     r = stub.EvaluateSubmission(
         pb.EvaluationRequest(submission_id=sub, job_id="JOB-BI-001",
                              repo_ref="demo-repo", demo_scenario=scenario),
-        timeout=5,
+        timeout=30,
     )
     print(sub, f"[{scenario or 'défaut'}]", "->", r.assessment_id,
           f"{r.tests_passed}/{r.tests_total}", list(r.skills_with_evidence),
           "à démontrer:", list(r.skills_to_demonstrate),
           "anomalie:", r.anomaly_flag, r.status)
 
-# Cas 4 : scénario inconnu
+# Cas 4 : constats AST réels
+print("constats AST ->", [(f.kind, f.name, f.line, f.complexity) for f in r.ast_findings])
+
+# Cas 4b : constats de sécurité (dépôt normal puis dépôt risqué)
+print("sécurité demo-repo ->", len(r.security_findings), "constat(s)")
+r2 = stub.EvaluateSubmission(
+    pb.EvaluationRequest(submission_id="SUB-RISK", job_id="JOB-BI-001",
+                         repo_ref="demo-repo-risky"), timeout=30)
+print("sécurité demo-repo-risky ->",
+      [(f.rule_id, f.severity, f.line) for f in r2.security_findings],
+      "HIGH:", sum(1 for f in r2.security_findings if f.severity == "HIGH"))
+print("compétences demo-repo-risky ->", list(r2.skills_with_evidence),
+      "à démontrer:", list(r2.skills_to_demonstrate))
+
+# Cas 5 : scénario inconnu
 try:
     stub.EvaluateSubmission(
         pb.EvaluationRequest(submission_id="SUB-001", demo_scenario="nimporte_quoi"), timeout=5)
 except grpc.RpcError as e:
     print("scénario inconnu ->", e.code(), e.details())
 
-# Cas 5 : submission_id vide
+# Cas 6 : submission_id vide
 try:
     stub.EvaluateSubmission(pb.EvaluationRequest(submission_id=""), timeout=5)
 except grpc.RpcError as e:
     print("submission vide ->", e.code(), e.details())
 
-# Cas 6 : flux d'événements
+# Cas 7 : dépôt non approuvé (tentative de chemin libre)
+try:
+    stub.EvaluateSubmission(
+        pb.EvaluationRequest(submission_id="SUB-001", repo_ref="../../etc"), timeout=5)
+except grpc.RpcError as e:
+    print("dépôt non approuvé ->", e.code(), e.details())
+
+# Cas 8 : flux d'événements
 events = [
     pb.AssessmentEvent(event_id="E1", submission_id="SUB-001", metric_type="failure_rate", value=0.1),
     pb.AssessmentEvent(event_id="E2", submission_id="SUB-001", metric_type="failure_rate", value=0.9),
