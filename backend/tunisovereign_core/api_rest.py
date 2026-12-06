@@ -1,5 +1,7 @@
 from uuid import uuid4
 
+from datetime import timezone
+
 from django.db import transaction
 from django.shortcuts import get_object_or_404
 from rest_framework import status
@@ -12,10 +14,21 @@ from rest_framework.generics import (
     ListCreateAPIView,
     UpdateAPIView,
 )
-from rest_framework.permissions import BasePermission, IsAuthenticated
-
 from rest_framework.permissions import AllowAny, BasePermission, IsAuthenticated
-from .models import InternshipOffer, ProjectSubmission, SkillReview, StakeholderUser,MarketObservation
+from agent.service import resume_case
+
+from .assessment_service import evaluate_and_start_case
+from .credential_service import save_credential
+
+
+from .models import (
+    InternshipOffer,
+    MarketObservation,
+    ProjectAssessment,
+    ProjectSubmission,
+    SkillReview,
+    StakeholderUser,
+)
 from .serializers import (
     InternshipOfferSerializer,
     ProjectSubmissionSerializer,
@@ -24,6 +37,7 @@ from .serializers import (
     SubmissionAccessSerializer,
     MarketObservationSerializer,
 )
+
 
 class InternshipOfferListView(ListAPIView):
     permission_classes = [IsAuthenticated]
@@ -47,15 +61,20 @@ class ProjectSubmissionCreateView(ListCreateAPIView):
         return (
             ProjectSubmission.objects
             .filter(student=self.request.user)
-            .select_related("offer")
+            .select_related("offer", "assessment")
             .prefetch_related("skill_reviews__skill")
             .order_by("-created_at")
         )
 
+    @transaction.atomic
     def perform_create(self, serializer):
-        serializer.save(
+        submission = serializer.save(
             student=self.request.user,
             reference=f"SUB-{uuid4().hex[:24]}",
+        )
+        transaction.on_commit(
+            lambda: evaluate_and_start_case(submission),
+            robust=True,
         )
 class IsMentor(BasePermission):
     def has_permission(self, request, view):
@@ -88,7 +107,29 @@ class SkillReviewCreateView(CreateAPIView):
                 "skill": "Une décision existe déjà pour cette compétence."
             })
 
-        serializer.save(submission=submission, reviewer=self.request.user)
+        review = serializer.save(
+            submission=submission,
+            reviewer=self.request.user,
+        )
+
+        if skill.code == "sql":
+            review_payload = {
+                "review_id": str(review.pk),
+                "skill": skill.code,
+                "decision": review.decision,
+                "reviewed_at": review.created_at.astimezone(timezone.utc)
+                .isoformat(timespec="seconds")
+                .replace("+00:00", "Z"),
+            }
+            def resume_and_save_credential():
+                result = resume_case(submission.reference, review_payload)
+                credential = result.get("credential")
+                if result.get("status") == "issue" and credential is not None:
+                    save_credential(submission, credential)
+            transaction.on_commit(
+                resume_and_save_credential,
+                robust=True,
+            )
 class StudentRegistrationView(CreateAPIView):
     permission_classes = [AllowAny]
     serializer_class = StudentRegistrationSerializer
@@ -112,6 +153,57 @@ class SubmissionAccessUpdateView(UpdateAPIView):
 
     def get_queryset(self):
         return ProjectSubmission.objects.select_for_update()
+
+
+class DashboardEventsView(APIView):
+    permission_classes = [IsUniversityAdmin]
+
+    def get(self, request):
+        submissions = ProjectSubmission.objects.order_by("-created_at", "-pk")[:50]
+        reviews = SkillReview.objects.select_related("submission").order_by(
+            "-created_at", "-pk"
+        )[:50]
+
+        events = [
+            {
+                "id": f"submission-{submission.pk}",
+                "type": "submission_created",
+                "date": submission.created_at,
+                "status": "submitted",
+                "submission_id": submission.reference,
+            }
+            for submission in submissions
+        ]
+
+        events.extend(
+            {
+                "id": f"review-{review.pk}",
+                "type": "skill_reviewed",
+                "date": review.created_at,
+                "status": review.decision,
+                "submission_id": review.submission.reference,
+            }
+            for review in reviews
+        )
+        assessments = ProjectAssessment.objects.select_related("submission").order_by(
+            "-created_at", "-pk"
+        )[:50]
+
+        events.extend(
+            {
+                "id": f"assessment-{assessment.pk}",
+                "type": "assessment_completed",
+                "date": assessment.created_at,
+                "status": assessment.status,
+                "submission_id": assessment.submission.reference,
+                "tests_passed": assessment.tests_passed,
+                "tests_total": assessment.tests_total,
+            }
+            for assessment in assessments
+        )
+        events.sort(key=lambda event: (event["date"], event["id"]), reverse=True)
+        return Response(events[:50])
+
 class MarketDataView(APIView):
     permission_classes = [IsUniversityAdmin]
 

@@ -16,6 +16,7 @@ class StakeholderUser(AbstractUser):
     )
     governorate = models.CharField(max_length=64, db_index=True, default="Kasserine")
     wallet_address = models.CharField(max_length=42, blank=True, null=True)
+    holder_did = models.CharField(max_length=128, blank=True, null=True, unique=True)
     preferred_dialect = models.CharField(max_length=16, default="ar-TN")
 
 class Skill(models.Model):
@@ -96,6 +97,33 @@ class SkillReview(models.Model):
                 name="unique_review_per_submission_skill",
             ),
         ]
+
+
+class ProjectAssessment(models.Model):
+    submission = models.OneToOneField(
+        ProjectSubmission,
+        on_delete=models.PROTECT,
+        related_name="assessment",
+    )
+    assessment_id = models.CharField(max_length=64, unique=True)
+    status = models.CharField(max_length=32)
+    tests_passed = models.PositiveIntegerField()
+    tests_total = models.PositiveIntegerField()
+    details = models.JSONField(default=dict)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    models.Q(tests_total__gt=0)
+                    & models.Q(tests_passed__lte=models.F("tests_total"))
+                ),
+                name="assessment_valid_test_counts",
+            ),
+        ]
+
+
 class MarketObservation(models.Model):
     source = models.CharField(max_length=100)
     indicator = models.CharField(max_length=150)
@@ -110,3 +138,17 @@ class MarketObservation(models.Model):
                 name="unique_market_observation",
             ),
         ]
+class VerifiableCredential(models.Model):
+    submission = models.OneToOneField(
+        ProjectSubmission,
+        on_delete=models.PROTECT,
+        related_name="credential",
+    )
+    credential_id = models.CharField(max_length=255, unique=True)
+    vc = models.JSONField()
+    credential_hash = models.CharField(max_length=66)
+    tx_hash = models.CharField(max_length=66)
+    contract_address = models.CharField(max_length=42, blank=True, null=True)
+    chain_id = models.PositiveBigIntegerField()
+    block_number = models.PositiveBigIntegerField()
+    created_at = models.DateTimeField(auto_now_add=True)
