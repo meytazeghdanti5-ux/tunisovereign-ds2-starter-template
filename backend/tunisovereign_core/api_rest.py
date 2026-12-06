@@ -18,6 +18,9 @@ from rest_framework.permissions import AllowAny, BasePermission, IsAuthenticated
 from agent.service import resume_case
 
 from .assessment_service import evaluate_and_start_case
+from .credential_service import save_credential
+
+
 from .models import (
     InternshipOffer,
     MarketObservation,
