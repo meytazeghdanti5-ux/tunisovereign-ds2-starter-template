@@ -1,12 +1,14 @@
 import os
-from agent.service import start_case
+from django.db import transaction
+
+from agent.service import CaseNotFoundError, get_case, start_case
 import grpc
 from google.protobuf.json_format import MessageToDict
 
 import tunisovereign_pb2 as pb
 import tunisovereign_pb2_grpc as pb_grpc
 
-from .models import ProjectAssessment
+from .models import ProjectAssessment,ProjectSubmission
 
 
 def evaluate_submission(submission, *, demo_scenario="success_9_10"):
@@ -84,6 +86,12 @@ def build_agent_assessment(assessment):
         "high_severity_count": assessment.details["high_severity_count"],
         "skills_with_evidence": assessment.details["skills_with_evidence"],
     }
+@transaction.atomic
 def evaluate_and_start_case(submission):
-    assessment = evaluate_submission(submission)
-    return start_case(build_agent_assessment(assessment))
+    submission = ProjectSubmission.objects.select_for_update().get(pk=submission.pk)
+
+    try:
+        return get_case(submission.reference)
+    except CaseNotFoundError:
+        assessment = evaluate_submission(submission)
+        return start_case(build_agent_assessment(assessment))
