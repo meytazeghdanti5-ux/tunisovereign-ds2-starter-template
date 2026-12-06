@@ -25,3 +25,9 @@ requests>=2.32.3
 psycopg[binary]
 python-dotenv
 cryptography>=42.0
+mcp>=1.1.0,<2
+psycopg[binary,pool]
+langgraph-checkpoint-postgres>=2.0
+cryptography>=43
+bandit>=1.7
+joblib>=1.4
