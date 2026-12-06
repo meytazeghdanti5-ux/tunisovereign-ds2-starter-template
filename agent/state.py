@@ -25,6 +25,8 @@ class AgentState(TypedDict, total=False):
     decision: str          # issue | waiting_review | request_more_evidence
     decision_reason: str
     credential_id: str | None
+    credential: dict | None
+    reviewed_at: str
     trace: Annotated[list, operator.add]   # chaque nœud ajoute ses lignes
 
 
