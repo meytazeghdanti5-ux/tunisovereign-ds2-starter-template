@@ -34,7 +34,7 @@ class TestAnomalyScoring(unittest.TestCase):
     def test_long_duration_is_detected_without_the_simple_rule(self):
         accepted, triggered, thread = analyse_events(full_sample(0.12, 170, 18, "Sfax"), DETECTOR)
         self.assertTrue(triggered)
-        self.assertEqual(thread, "grpc-auto-Sfax-1")
+        self.assertEqual(thread, "grpc-auto-Sfax-2026-12-05T08:00")
 
     def test_failure_spike_is_detected(self):
         self.assertTrue(analyse_events(full_sample(0.7, 42, 18), DETECTOR)[1])
@@ -48,6 +48,11 @@ class TestAnomalyScoring(unittest.TestCase):
     def test_incomplete_sample_falls_back_to_rule(self):
         self.assertFalse(analyse_events([ev("failure_rate", 0.2)], DETECTOR)[1])
         self.assertTrue(analyse_events([ev("failure_rate", 0.8)], DETECTOR)[1])
+
+    def test_two_anomalies_get_distinct_thread_ids(self):
+        first = analyse_events(full_sample(0.12, 170, 18, "Sfax", "2026-12-05T08:00"), DETECTOR)[2]
+        second = analyse_events(full_sample(0.12, 170, 18, "Sfax", "2026-12-05T12:00"), DETECTOR)[2]
+        self.assertNotEqual(first, second)
 
     def test_empty_stream(self):
         self.assertEqual(analyse_events([], DETECTOR), (0, False, ""))

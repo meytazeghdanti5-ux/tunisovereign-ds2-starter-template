@@ -55,14 +55,15 @@ def analyse_events(events, detector: AnomalyDetector):
             who = event.submission_id or event.region or "event"
             hits.append((accepted, f"grpc-auto-{who}-{accepted}"))
 
-    for (region, _timestamp), group in groups.items():
+    for (region, timestamp), group in groups.items():
         values = group["values"]
         if all(name in values for name in FEATURES):
             triggered = detector.is_anomaly(values)
         else:
             triggered = values.get("failure_rate", 0.0) > FALLBACK_FAILURE_RATE
         if triggered:
-            hits.append((group["first"], f"grpc-auto-{region}-{group['first']}"))
+            # Région + horodatage : un identifiant de fil distinct par anomalie.
+            hits.append((group["first"], f"grpc-auto-{region}-{timestamp}"))
 
     if not hits:
         return accepted, False, ""
