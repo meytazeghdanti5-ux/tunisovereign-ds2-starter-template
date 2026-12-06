@@ -1,24 +1,54 @@
 """
 Service gRPC d'évaluation - TuniSkill-DID (Track 6)
 Implémente AssessmentService défini dans protos/tunisovereign.proto.
-Version 2 : le scénario de démo est choisi par demo_scenario, indépendamment
-de submission_id. Le submission_id reçu est renvoyé tel quel.
+Version 4 : analyse AST réelle (ast_audit.py) et constats de sécurité réels
+(security_audit.py / Bandit) sur un dépôt de démo approuvé. Les tests réussis
+restent simulés par demo_scenario.
 Valeurs de severity : LOW, MEDIUM, HIGH (HIGH = grave).
 """
+import subprocess
 import time
 from concurrent import futures
+from pathlib import Path
 
 import grpc
 
 import tunisovereign_pb2 as pb
 import tunisovereign_pb2_grpc as pb_grpc
+from ast_audit import analyze_file
+from security_audit import run_bandit
+
+FIXTURES_DIR = Path(__file__).resolve().parent.parent / "fixtures"
+
+# Seules les références approuvées sont acceptées (jamais un chemin libre).
+APPROVED_REPOS = {
+    "demo-repo": FIXTURES_DIR / "demo_repo",
+    "demo-repo-risky": FIXTURES_DIR / "demo_repo_risky",
+}
+DEFAULT_REPO = "demo-repo"
+
+# Compétences demandées par chaque offre.
+JOB_REQUIREMENTS = {"JOB-BI-001": ["python", "sql", "power_bi"]}
+DEFAULT_JOB = "JOB-BI-001"
 
 DEFAULT_SCENARIO = "success_9_10"
-
 SCENARIOS = {
     "success_9_10": {"tests_passed": 9, "anomaly_score": 0.12, "anomaly_flag": False},
     "blocked_8_10": {"tests_passed": 8, "anomaly_score": 0.71, "anomaly_flag": True},
 }
+
+
+def audit_repo(repo_dir: Path):
+    """Analyse tous les fichiers .py du dépôt et fusionne les résultats."""
+    findings = []
+    skills = []
+    for py_file in sorted(repo_dir.rglob("*.py")):
+        result = analyze_file(str(py_file))
+        findings.extend(result["ast_findings"])
+        for skill in result["skills_with_evidence"]:
+            if skill not in skills:
+                skills.append(skill)
+    return findings, skills
 
 
 class AssessmentServicer(pb_grpc.AssessmentServiceServicer):
@@ -34,24 +64,38 @@ class AssessmentServicer(pb_grpc.AssessmentServiceServicer):
             context.abort(grpc.StatusCode.INVALID_ARGUMENT,
                           f"Scénario inconnu : {scenario_name}")
 
+        repo_ref = request.repo_ref or DEFAULT_REPO
+        repo_dir = APPROVED_REPOS.get(repo_ref)
+        if repo_dir is None:
+            context.abort(grpc.StatusCode.INVALID_ARGUMENT,
+                          f"Dépôt non approuvé : {repo_ref}")
+
+        job_id = request.job_id or DEFAULT_JOB
+        required = JOB_REQUIREMENTS.get(job_id)
+        if required is None:
+            context.abort(grpc.StatusCode.INVALID_ARGUMENT,
+                          f"Offre inconnue : {job_id}")
+
+        try:
+            findings, skills = audit_repo(repo_dir)
+            security = run_bandit(repo_dir)
+        except (OSError, SyntaxError, RuntimeError, subprocess.TimeoutExpired) as exc:
+            context.abort(grpc.StatusCode.INTERNAL,
+                          f"Analyse impossible : {exc}")
+
+        to_demonstrate = [s for s in required if s not in skills]
         suffix = request.submission_id.removeprefix("SUB-")
 
         return pb.EvaluationResponse(
             assessment_id=f"ASSESS-{suffix}",
             submission_id=request.submission_id,
-            job_id=request.job_id,
+            job_id=job_id,
             tests_passed=data["tests_passed"],
             tests_total=10,
-            ast_findings=[
-                pb.AstFinding(kind="function", name="load_data", line=3, complexity=2),
-                pb.AstFinding(kind="sql_query", name="LEFT JOIN students/grades", line=12, complexity=1),
-            ],
-            security_findings=[
-                pb.SecurityFinding(rule_id="B101", severity="LOW",
-                                   message="assert utilisé", line=20),
-            ],
-            skills_with_evidence=["python", "sql"],
-            skills_to_demonstrate=["power_bi"],
+            ast_findings=[pb.AstFinding(**f) for f in findings],
+            security_findings=[pb.SecurityFinding(**f) for f in security],
+            skills_with_evidence=skills,
+            skills_to_demonstrate=to_demonstrate,
             anomaly_score=data["anomaly_score"],
             anomaly_flag=data["anomaly_flag"],
             status="completed",
