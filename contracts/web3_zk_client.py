@@ -128,14 +128,14 @@ def issue_and_anchor(request: dict, review: dict, w3: Web3 | None = None,
     if existing_hash != b"\x00" * 32:
         receipt = find_receipt_by_hash(w3, address, existing_hash)
         return {"status": "already_anchored", "credential_id": request["credential_id"], "vc": None,
-                "credential_hash": "0x" + existing_hash.hex(), **receipt}
+                "credential_hash": "0x" + existing_hash.hex(), "contract_address": address, **receipt}
 
     vc = issue_credential(request, review, issued_at=issued_at)
     receipt = anchor_credential(w3, address, vc)
     return {"status": "anchored", "credential_id": vc["id"], "vc": vc,
             "credential_hash": receipt["credential_hash"], "tx_hash": receipt["tx_hash"],
-            "block_number": receipt["block_number"], "chain_id": receipt["chain_id"]}
-
+            "block_number": receipt["block_number"], "chain_id": receipt["chain_id"],
+            "contract_address": address}
 
 # ---------------------------------------------------------------- verification complete
 def verify_credential(vc: dict, address: str, trusted_issuers: set[str] | None = None,
@@ -183,6 +183,8 @@ if __name__ == "__main__":
     if "deploy" in sys.argv:
         print("\nDans PowerShell, avant d'utiliser le client :")
         print(f'$env:LEDGER_ADDRESS = "{address}"')
+        print("\nPour Docker / .env / bash :")
+        print(f"LEDGER_ADDRESS={address}")
         raise SystemExit(0)
 
     key = demo_issuer_key()
