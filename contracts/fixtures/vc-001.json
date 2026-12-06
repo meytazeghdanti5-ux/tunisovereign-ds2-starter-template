@@ -1,0 +1,23 @@
+{
+  "@context": [
+    "https://www.w3.org/2018/credentials/v1"
+  ],
+  "id": "VC-001",
+  "type": [
+    "VerifiableCredential",
+    "SkillCredential"
+  ],
+  "issuer": "did:key:z6Mkh2mAdJHh6sUDd2meKWAoUzwk2QWKM8goHnwdyuXk16T9",
+  "issuanceDate": "2026-12-01T10:00:00Z",
+  "credentialSubject": {
+    "id": "did:key:z6MkqHWfqaTBJgfq4itqBbkok7SJEQ1rnurUWTH4hvSfBB6e",
+    "skill": "sql"
+  },
+  "proof": {
+    "type": "Ed25519Signature",
+    "created": "2026-12-01T10:00:00Z",
+    "verificationMethod": "did:key:z6Mkh2mAdJHh6sUDd2meKWAoUzwk2QWKM8goHnwdyuXk16T9",
+    "proofPurpose": "assertionMethod",
+    "proofValue": "h8iy2XTOzTBCVH8E-RydXB2OXTOx-PRsEU8gH6Kgag0RWqXN72O4-aT2-aO-PDfTgvA0plYw6BvCJvFs5V0iDw"
+  }
+}
