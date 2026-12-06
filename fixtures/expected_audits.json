@@ -1,0 +1,76 @@
+{
+  "demo_repo": {
+    "ast_findings": [
+      {
+        "kind": "sql_query",
+        "name": "LEFT JOIN",
+        "line": 3,
+        "complexity": 1
+      },
+      {
+        "kind": "function",
+        "name": "load_data",
+        "line": 10,
+        "complexity": 1
+      },
+      {
+        "kind": "function",
+        "name": "average_grade",
+        "line": 17,
+        "complexity": 3
+      },
+      {
+        "kind": "function",
+        "name": "classify",
+        "line": 24,
+        "complexity": 3
+      }
+    ],
+    "skills_with_evidence": [
+      "python",
+      "sql"
+    ],
+    "security_findings": []
+  },
+  "demo_repo_risky": {
+    "ast_findings": [
+      {
+        "kind": "function",
+        "name": "run_report",
+        "line": 6,
+        "complexity": 1
+      },
+      {
+        "kind": "function",
+        "name": "compute",
+        "line": 10,
+        "complexity": 1
+      }
+    ],
+    "skills_with_evidence": [
+      "python"
+    ],
+    "security_findings": [
+      {
+        "rule_id": "B404",
+        "severity": "LOW",
+        "line": 1
+      },
+      {
+        "rule_id": "B105",
+        "severity": "LOW",
+        "line": 3
+      },
+      {
+        "rule_id": "B602",
+        "severity": "HIGH",
+        "line": 7
+      },
+      {
+        "rule_id": "B307",
+        "severity": "MEDIUM",
+        "line": 11
+      }
+    ]
+  }
+}
