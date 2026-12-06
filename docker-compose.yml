@@ -48,6 +48,10 @@ services:
       DEMO_PASSWORD: ${DEMO_PASSWORD:-Demo-Tuniskill-2026}
       DATABASE_URL: postgresql://postgres:postgres@db:5432/tunisovereign_db
       PYTHONPATH: /app
+      VC_ISSUER: m4
+      WEB3_RPC_URL: http://anvil-blockchain:8545
+      LEDGER_ADDRESS: ${LEDGER_ADDRESS:-}
+      GRPC_ADDR: grpc:50051
     ports:
       - "8000:8000"
     depends_on:
@@ -67,6 +71,7 @@ services:
       - .env
     environment:
       PYTHONPATH: /app:/app/grpc_service
+    mem_limit: 512m
     ports:
       - "50051:50051"
     healthcheck:
