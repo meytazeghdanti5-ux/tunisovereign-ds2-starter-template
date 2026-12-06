@@ -121,9 +121,8 @@ class SkillReviewCreateView(CreateAPIView):
             def resume_and_save_credential():
                 result = resume_case(submission.reference, review_payload)
                 credential = result.get("credential")
-                if credential is not None:
+                if result.get("status") == "issue" and credential is not None:
                     save_credential(submission, credential)
-
             transaction.on_commit(
                 resume_and_save_credential,
                 robust=True,
