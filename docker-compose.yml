@@ -50,8 +50,9 @@ services:
       PYTHONPATH: /app:/app/grpc_service
       VC_ISSUER: m4
       WEB3_RPC_URL: http://anvil-blockchain:8545
-      LEDGER_ADDRESS: ${LEDGER_ADDRESS:-}
+      LEDGER_ADDRESS: ${LEDGER_ADDRESS:-0x5FbDB2315678afecb367f032d93F642f64180aa3}
       GRPC_ADDR: grpc:50051
+      ASSESSMENT_GRPC_TARGET: grpc:50051
     ports:
       - "8000:8000"
     depends_on:
