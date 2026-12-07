@@ -1,12 +1,12 @@
+
 services:
   db:
     image: postgres:16-alpine
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-tunisovereign_db}
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-postgres}
-    ports:
-      - "5432:5432"
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD obligatoire}
+
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -18,18 +18,43 @@ services:
   redis:
     image: redis:7-alpine
     ports:
-      - "6379:6379"
+      - "127.0.0.1:6379:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 5s
       timeout: 3s
       retries: 10
 
+  anvil-init:
+    image: ghcr.io/foundry-rs/foundry@sha256:477ed6a2574fcec250633915433201994a92dc7476697cda02adf684d9b42092
+    user: "0:0"
+    entrypoint: ["/bin/sh", "-c"]
+    command: ["chown 1000:1000 /data"]
+    volumes:
+      - anvil_data:/data
+    restart: "no"
+
   anvil-blockchain:
-    image: ghcr.io/foundry-rs/foundry:latest
-    entrypoint: ["anvil", "--host", "0.0.0.0", "--port", "8545", "--block-time", "2"]
+    image: ghcr.io/foundry-rs/foundry@sha256:477ed6a2574fcec250633915433201994a92dc7476697cda02adf684d9b42092
+    entrypoint:
+      - anvil
+      - --host
+      - "0.0.0.0"
+      - --port
+      - "8545"
+      - --block-time
+      - "2"
+      - --state
+      - /data/state.json
+      - --state-interval
+      - "60"
     ports:
-      - "8545:8545"
+      - "127.0.0.1:8545:8545"
+    volumes:
+      - anvil_data:/data
+    depends_on:
+      anvil-init:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "cast", "block-number", "--rpc-url", "http://localhost:8545"]
       interval: 5s
@@ -45,8 +70,8 @@ services:
       POSTGRES_HOST: db
       POSTGRES_PORT: "5432"
       ALLOWED_HOSTS: localhost,127.0.0.1,backend
-      DEMO_PASSWORD: ${DEMO_PASSWORD:-Demo-Tuniskill-2026}
-      DATABASE_URL: postgresql://postgres:postgres@db:5432/tunisovereign_db
+      DEMO_PASSWORD: ${DEMO_PASSWORD:?DEMO_PASSWORD obligatoire}
+      DATABASE_URL: ${DATABASE_URL:-}
       PYTHONPATH: /app:/app/grpc_service
       VC_ISSUER: m4
       WEB3_RPC_URL: http://anvil-blockchain:8545
@@ -54,9 +79,15 @@ services:
       GRPC_ADDR: grpc:50051
       ASSESSMENT_GRPC_TARGET: grpc:50051
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
     depends_on:
       db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      grpc:
+        condition: service_healthy
+      anvil-blockchain:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "curl -s -o /dev/null http://localhost:8000/api/token/"]
@@ -74,13 +105,35 @@ services:
       PYTHONPATH: /app:/app/grpc_service
     mem_limit: 512m
     ports:
-      - "50051:50051"
+      - "127.0.0.1:50051:50051"
     healthcheck:
       test: ["CMD-SHELL", "python -c \"import socket; socket.create_connection(('localhost', 50051), 2)\""]
       interval: 10s
       timeout: 5s
       retries: 10
       start_period: 10s
+
+  ollama:
+    image: ollama/ollama@sha256:8079c3b9ed3c128e1eb2f5f59157f5ad895b7050eb8a9fcd4c06f496b282c3fd
+    volumes:
+      - ollama_data:/root/.ollama
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  ollama-init:
+    image: ollama/ollama@sha256:8079c3b9ed3c128e1eb2f5f59157f5ad895b7050eb8a9fcd4c06f496b282c3fd
+    environment:
+      OLLAMA_HOST: http://ollama:11434
+    entrypoint: ["ollama"]
+    command: ["pull", "llama3.2:1b"]
+    depends_on:
+      ollama:
+        condition: service_healthy
+    restart: "no"
 
   dashboard:
     build: .
@@ -89,14 +142,29 @@ services:
       - .env
     environment:
       POSTGRES_HOST: db
+      POSTGRES_PORT: "5432"
       REDIS_URL: redis://redis:6379/0
       WEB3_RPC_URL: http://anvil-blockchain:8545
       BACKEND_URL: http://backend:8000
-      DEMO_PASSWORD: ${DEMO_PASSWORD:-Demo-Tuniskill-2026}
-      DATABASE_URL: postgresql://postgres:postgres@db:5432/tunisovereign_db
+      DEMO_PASSWORD: ${DEMO_PASSWORD:?DEMO_PASSWORD obligatoire}
+      DATABASE_URL: ${DATABASE_URL:-}
       PYTHONPATH: /app
+
+      # Assistant IA local
+      LLM_PROVIDER: ${LLM_PROVIDER:-ollama}
+      OLLAMA_URL: http://ollama:11434
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-llama3.2:1b}
+
+      # Gemini optionnel
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-3.5-flash-lite}
+
+      # Reconnaissance vocale
+      STT_PROVIDER: ${STT_PROVIDER:-local}
+      VOICE_PROVIDER: ${VOICE_PROVIDER:-local}
+
     ports:
-      - "8501:8501"
+      - "127.0.0.1:8501:8501"
     depends_on:
       db:
         condition: service_healthy
@@ -106,6 +174,8 @@ services:
         condition: service_healthy
       backend:
         condition: service_healthy
+      ollama-init:
+        condition: service_completed_successfully
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:8501/_stcore/health"]
       interval: 10s
@@ -113,7 +183,7 @@ services:
       retries: 10
 
   n8n-boundary:
-    image: docker.n8n.io/n8nio/n8n:latest
+    image: docker.n8n.io/n8nio/n8n@sha256:239af82b5092901ccf086942e1312a535faf6e329053ba653dad310eba119d19
     entrypoint: ["/bin/sh", "-c", "n8n import:workflow --separate --input=/workflows/ ; exec n8n start"]
     environment:
       N8N_PORT: "5678"
@@ -121,7 +191,7 @@ services:
       TZ: Africa/Tunis
       WEBHOOK_URL: http://localhost:5678/
     ports:
-      - "5678:5678"
+      - "127.0.0.1:5678:5678"
     volumes:
       - n8n_data:/home/node/.n8n
       - ./workflows:/workflows:ro
@@ -129,3 +199,5 @@ services:
 volumes:
   pgdata:
   n8n_data:
+  anvil_data:
+  ollama_data:

@@ -10,7 +10,22 @@ env/
 
 # Environment variables & secrets
 .env
+.env.*
 *.env.local
+!.env.example
+*.pem
+*.key
+
+# Temporary backups
+*.bak
+*.backup
+*.tmp
+*.hex
+
+# Python tests
+.pytest_cache/
+.coverage
+htmlcov/
 
 # Django / SQLite / Media
 *.log
@@ -25,6 +40,10 @@ broadcast/
 
 # OS & IDE files
 .DS_Store
+Thumbs.db
 .vscode/
 .idea/
 *.swp
+
+# Local Docker configuration
+docker-compose.override.yml

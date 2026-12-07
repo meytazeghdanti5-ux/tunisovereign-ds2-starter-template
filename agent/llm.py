@@ -3,6 +3,8 @@
     '\n'
     'Contributrices : Mey Tazeghdanti, Fatma Wahabi Zahra, Donia Njeh, Emna Sassi et Sarra Rmadi.'
 )
+import base64
+import json
 import os
 from typing import Callable
 
@@ -37,6 +39,52 @@ class LLMClient:
                 resp = self._post(url, json=body, timeout=self.timeout)
                 resp.raise_for_status()
                 text = resp.json()["message"]["content"]
+            elif self.provider == "gemini":
+                key = os.getenv("GEMINI_API_KEY")
+
+                if not key:
+                    raise LLMError("GEMINI_API_KEY absente")
+
+                model = os.getenv(
+                    "GEMINI_MODEL",
+                    "gemini-2.5-flash"
+                )
+
+                url = (
+                    "https://generativelanguage.googleapis.com"
+                    f"/v1beta/models/{model}:generateContent"
+                )
+
+                body = {
+                    "system_instruction": {
+                        "parts": [{"text": system}]
+                    },
+                    "contents": [
+                        {
+                            "role": "user",
+                            "parts": [{"text": user}]
+                        }
+                    ],
+                    "generationConfig": {
+                        "temperature": 0.2,
+                        "maxOutputTokens": 1024
+                    }
+                }
+
+                resp = self._post(
+                    url,
+                    json=body,
+                    headers={"x-goog-api-key": key},
+                    timeout=self.timeout
+                )
+
+                resp.raise_for_status()
+
+                text = "".join(
+                    part.get("text", "")
+                    for part in resp.json()["candidates"][0]
+                    ["content"]["parts"]
+                )
             elif self.provider == "groq":
                 key = os.getenv("GROQ_API_KEY")
                 if not key:
@@ -64,7 +112,136 @@ class LLMClient:
             raise LLMError("Réponse vide")
         return text.strip()
 
+    def complete_audio(
+        self,
+        audio: bytes,
+        filename: str,
+        prompt: str,
+        system: str = SYSTEM,
+    ) -> dict:
 
+        key = os.getenv("GEMINI_API_KEY")
+
+        if not key:
+            raise LLMError("GEMINI_API_KEY absente")
+
+        extension = filename.rsplit(".", 1)[-1].lower()
+
+        mime_types = {
+            "wav": "audio/wav",
+            "mp3": "audio/mpeg",
+            "m4a": "audio/mp4",
+            "mp4": "audio/mp4",
+            "mpeg": "audio/mpeg",
+            "mpga": "audio/mpeg",
+            "ogg": "audio/ogg",
+            "flac": "audio/flac",
+            "webm": "audio/webm",
+        }
+
+        mime_type = mime_types.get(extension)
+
+        if not mime_type:
+            raise LLMError("Format audio non pris en charge")
+
+        encoded_audio = base64.b64encode(audio).decode("ascii")
+
+        models = [
+            "gemini-3.5-flash-lite",
+            "gemini-3.5-flash",
+        ]
+
+        body = {
+            "system_instruction": {
+                "parts": [{"text": system}]
+            },
+            "contents": [
+                {
+                    "role": "user",
+                    "parts": [
+                        {"text": prompt},
+                        {
+                            "inline_data": {
+                                "mime_type": mime_type,
+                                "data": encoded_audio,
+                            }
+                        },
+                    ],
+                }
+            ],
+            "generationConfig": {
+                "temperature": 0.2,
+                "maxOutputTokens": 2048,
+                "thinkingConfig": {
+                    "thinkingLevel": "minimal"
+                },
+                "responseMimeType": "application/json",
+                "responseSchema": {
+                    "type": "OBJECT",
+                    "properties": {
+                        "transcript": {"type": "STRING"},
+                        "answer": {"type": "STRING"},
+                    },
+                    "required": ["transcript", "answer"],
+                },
+            },
+        }
+
+        for model in models:
+            try:
+                url = (
+                    "https://generativelanguage.googleapis.com"
+                    f"/v1beta/models/{model}:generateContent"
+                )
+
+                resp = self._post(
+                    url,
+                    json=body,
+                    headers={"x-goog-api-key": key},
+                    timeout=20.0,
+                )
+
+                resp.raise_for_status()
+
+                candidate = resp.json()["candidates"][0]
+
+                if candidate.get("finishReason") != "STOP":
+                    raise LLMError("Réponse incomplète")
+
+                parts = candidate["content"]["parts"]
+
+                raw = "".join(
+                    part.get("text", "")
+                    for part in parts
+                    if not part.get("thought")
+                )
+
+                result = json.loads(raw)
+
+                transcript = result["transcript"].strip()
+                answer = result["answer"].strip()
+
+                if not transcript or not answer:
+                    raise LLMError("Réponse audio vide")
+
+                return {
+                    "transcript": transcript,
+                    "answer": answer,
+                    "model": model,
+                }
+
+            except (
+                httpx.HTTPError,
+                ValueError,
+                KeyError,
+                IndexError,
+                TypeError,
+                AttributeError,
+                LLMError,
+            ):
+                continue
+
+        raise LLMError("Modèles Gemini audio indisponibles")
 def generate_oral_question(client: LLMClient, state: dict) -> tuple[str, str]:
     """Retourne (question, source) avec source = 'llm' ou 'template'."""
     evidence = state.get("sql_evidence") or DEFAULT_SQL_EVIDENCE

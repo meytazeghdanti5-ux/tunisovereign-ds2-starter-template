@@ -18,6 +18,10 @@
     '\n'
     'Contributrices : Mey Tazeghdanti, Fatma Wahabi Zahra, Donia Njeh, Emna Sassi et Sarra Rmadi.'
 )
+from tunisovereign_core.api_rest import (
+    StudentRecruitersView,
+    StudentConsentView,
+)
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from tunisovereign_core.api_rest import (
     InternshipOfferListView,
@@ -37,6 +41,16 @@ from django.views.decorators.csrf import csrf_exempt
 from tunisovereign_core.graphql_views import RecruiterGraphQLView
 from tunisovereign_core.schema_graphql import schema
 
+from tunisovereign_core.api_rest import (
+    CurrentUserView,
+    AdminSubmissionsView,
+    AdminStakeholdersView,
+    MentorSubmissionsView,
+)
+from tunisovereign_core.api_rest import (
+    StudentCredentialView,
+    StudentCredentialVerifyView,
+)
 
 def health(request):
     return JsonResponse({"status": "ok"})
@@ -74,4 +88,44 @@ urlpatterns = [
     path("api/events/", DashboardEventsView.as_view(), name="dashboard-events"),
     path("api/events/stream/", DashboardEventsStreamView.as_view(), name="dashboard-events-stream"),
     path("api/market-data/", MarketDataView.as_view(), name="market-data"),
+        path(
+        "api/auth/me/",
+        CurrentUserView.as_view(),
+        name="current-user",
+    ),
+    path(
+        "api/admin/submissions/",
+        AdminSubmissionsView.as_view(),
+        name="admin-submissions",
+    ),
+    path(
+        "api/admin/stakeholders/",
+        AdminStakeholdersView.as_view(),
+        name="admin-stakeholders",
+    ),
+    path(
+        "api/mentor/submissions/",
+        MentorSubmissionsView.as_view(),
+        name="mentor-submissions",
+    ),
+    path(
+        "api/submissions/<str:reference>/credential/",
+        StudentCredentialView.as_view(),
+        name="student-credential",
+    ),
+    path(
+        "api/submissions/<str:reference>/credential/verify/",
+        StudentCredentialVerifyView.as_view(),
+        name="student-credential-verify",
+    ),
+        path(
+        "api/student/recruiters/",
+        StudentRecruitersView.as_view(),
+        name="student-recruiters",
+    ),
+    path(
+        "api/submissions/<str:reference>/consent/",
+        StudentConsentView.as_view(),
+        name="student-consent",
+    ),
 ] 
