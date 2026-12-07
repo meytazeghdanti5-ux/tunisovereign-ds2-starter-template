@@ -9,6 +9,7 @@ from google.protobuf.json_format import MessageToDict
 
 import tunisovereign_pb2 as pb
 import tunisovereign_pb2_grpc as pb_grpc
+from .notification_service import send_skill_alert
 
 from .models import ProjectAssessment,ProjectSubmission
 
@@ -89,11 +90,43 @@ def build_agent_assessment(assessment):
         "skills_with_evidence": assessment.details["skills_with_evidence"],
     }
 @transaction.atomic
+@transaction.atomic
 def evaluate_and_start_case(submission):
-    submission = ProjectSubmission.objects.select_for_update().get(pk=submission.pk)
+
+    submission = (
+        ProjectSubmission.objects
+        .select_for_update()
+        .get(pk=submission.pk)
+    )
 
     try:
         return get_case(submission.reference)
+
     except CaseNotFoundError:
+
         assessment = evaluate_submission(submission)
-        return start_case(build_agent_assessment(assessment))
+
+        result = start_case(
+            build_agent_assessment(assessment)
+        )
+
+        score = (
+            assessment.tests_passed
+            / assessment.tests_total
+        ) * 100
+
+        state = (
+            f"{score:.0f}% - "
+            f"{result.get('status', 'evaluation terminee')}"
+        )
+
+        transaction.on_commit(
+            lambda: send_skill_alert(
+                submission.reference,
+                "Evaluation de projet terminee",
+                state,
+            ),
+            robust=True,
+        )
+
+        return result

@@ -1,378 +1,358 @@
-# 🇹🇳 TuniSovereign-AI: Multi-Protocol Django 6, Agentic Swarms, MCP & Zero-Knowledge Blockchain Starter Template
-
-> **Official DS2 Capstone Starter Template (Academic Year 2026–2027)**  
-> **Course:** *AI Engineering and Software Architecture in the Era of AI and AI Agents*  
-> **Target Audience:** 3rd Year Licence in Business Intelligence (`3-BI`) & Business Information Systems (`3-BIS`)  
-> **Institution:** Higher Institute of Management of Tunis (**ISG Tunis**) — University of Tunis  
-> **Prepared by:** Chaouki Bayoudhi  
-> **Core Stack:** Python 3.11+ · Django 6 · DRF · Strawberry GraphQL · gRPC (`proto3`) · IsolationForest · FastMCP · LangGraph · Solidity (`Foundry Anvil`) · Web3.py · n8n · Streamlit
-## Notre projet — TuniSkill-DID (Track 6)
+# TuniSkill-DID — Track 6
 
 **Autonomous University-to-Industry Skills-Mismatch Auditor & W3C Verifiable Credential Marketplace**
 
-### Objectif
+DS2 — Année universitaire 2026–2027
+Institut Supérieur de Gestion de Tunis — Université de Tunis
 
-TuniSkill-DID aide une université tunisienne à évaluer les compétences
-pratiques d’un étudiant à partir d’un projet, à les comparer aux exigences
-d’une offre de stage et à émettre des attestations numériques vérifiables
-par les recruteurs.
+## 1. Présentation du projet
 
-### Scénario de démonstration
+TuniSkill-DID est une plateforme intelligente permettant de rapprocher les compétences pratiques des étudiants des exigences du marché du travail.
 
-1. Une étudiante en Business Intelligence soumet un projet Python et SQL
-   pour un stage qui demande Python, SQL et Power BI. La soumission est
-   enregistrée dans Django via REST.
-2. Django demande une évaluation via gRPC à un service isolé. Sur le dépôt
-   de démonstration, l’analyse AST relève des éléments de structure Python,
-   l’évaluation repère une requête SQL avec `LEFT JOIN` et 9 tests sur 10
-   passent.
-3. L’agent LangGraph utilise `SkillGraphMCP` pour rapprocher les éléments
-   relevés des exigences de l’offre. Il indique que Power BI reste à
-   démontrer et propose la question d’oral « Pourquoi as-tu utilisé
-   `LEFT JOIN` dans cette requête ? ». L’étudiante peut demander une
-   explication en darja, en texte ou en voix.
-4. Le mentor examine la requête et la réponse de l’étudiante, puis valide
-   SQL via REST. L’agent reprend le parcours à partir de cette validation.
-5. L’université émet une attestation W3C Verifiable Credential signée pour
-   SQL. Le service ancre son empreinte sur Anvil via Web3.py. Le recruteur
-   consulte le graphe de compétences via GraphQL et vérifie l’attestation
-   dans le tableau de bord.
+Elle combine l'évaluation automatisée des projets informatiques, l'intelligence artificielle agentique, la validation pédagogique et les attestations numériques vérifiables sur blockchain.
 
-### Données de test communes
+## 2. Contributrices
 
-Les valeurs ci-dessous sont fictives. Elles permettent de tester les
-modules séparément avant de les raccorder.
+- Mey Tazeghdanti
+- Fatma Wahabi Zahra
+- Donia Njeh
+- Emna Sassi
+- Sarra Rmadi
 
-| Élément | Valeur |
+**Enseignant et coordinateur :** Chaouki Bayoudhi.
+
+Le projet repose sur le starter template académique TuniSovereign-AI, conservé dans `README.original.md`.
+
+## 3. Fonctionnalités
+
+### Espace étudiant
+
+- Inscription, authentification JWT et identité DID.
+- Consultation des offres de stage.
+- Soumission de projets GitHub.
+- Consultation des évaluations et des écarts de compétences.
+- Assistant IA textuel et vocal en darja tunisienne.
+- Consultation, téléchargement JSON et vérification des attestations.
+- Gestion et révocation du consentement de partage.
+
+### Espace administrateur universitaire
+
+- Supervision des soumissions.
+- Attribution des mentors.
+- Consultation des événements.
+
+### Espace mentor
+
+- Consultation des dossiers attribués.
+- Analyse des résultats et des preuves.
+- Validation ou refus des compétences.
+- Enregistrement des commentaires pédagogiques.
+
+### Espace recruteur
+
+- Consultation des dossiers autorisés par les étudiants.
+- Accès aux compétences validées via GraphQL.
+- Vérification des attestations numériques.
+- Suppression de l'accès après révocation du consentement.
+
+## 4. Architecture technique
+
+| Composant | Technologies |
 |---|---|
-| Étudiante | `STU-001` |
-| Soumission | `SUB-001` |
-| Offre BI | `JOB-BI-001` |
-| Compétences demandées | `python`, `sql`, `power_bi` |
-| Évaluation | `ASSESS-001` |
-| Résultat des tests | `8` réussis sur `10` |
-| Compétences avec des éléments à examiner | `python`, `sql` |
-| Compétence restant à démontrer | `power_bi` |
-| Retour du mentor | `REV-001`, compétence `sql` validée |
-| Attestation | `VC-001`, émise pour `sql` après validation |
+| Interface utilisateur | Streamlit, Plotly |
+| Backend | Django 6, Django REST Framework |
+| Authentification | SimpleJWT, RBAC |
+| API recruteur | Strawberry GraphQL, DataLoader |
+| Évaluation technique | gRPC, Protocol Buffers, AST |
+| Machine Learning | IsolationForest, prévision glissante |
+| Agent intelligent | LangGraph |
+| Outils agentiques | FastMCP |
+| Intelligence artificielle | Gemini, Ollama |
+| Transcription locale | Whisper |
+| Base de données | PostgreSQL |
+| Services complémentaires | Redis |
+| Blockchain | Solidity, Foundry Anvil, Web3.py |
+| Attestations | W3C VC, DID, Ed25519, SHA-256 |
+| Automatisation | n8n, Telegram, Gmail |
+| Déploiement | Docker Compose |
 
-**Exemple de résultat d’évaluation transmis à Django et à l’agent**
+### Flux architectural
 
-```json
-{
-  "submission_id": "SUB-001",
-  "assessment_id": "ASSESS-001",
-  "job_id": "JOB-BI-001",
-  "tests_passed": 9,
-  "tests_total": 10,
-  "skills_with_evidence": ["python", "sql"],
-  "skills_to_demonstrate": ["power_bi"],
-  "status": "pending_mentor_review"
-}
+```mermaid
+flowchart TD
+    UI[Streamlit] --> API[Django REST et JWT]
+    UI --> GQL[GraphQL]
+    API --> DB[(PostgreSQL)]
+    GQL --> DB
+    API --> GRPC[Service gRPC]
+    GRPC --> AST[Analyse AST et tests]
+    GRPC --> ML[Machine Learning]
+    API --> AG[Agent LangGraph]
+    AG --> MCP[FastMCP et Skills]
+    AG --> DB
+    AG --> VC[Attestation W3C signée]
+    VC --> BC[Blockchain Anvil]
+    API --> N8N[n8n]
+    N8N --> TG[Telegram]
+    N8N --> GM[Gmail]
+    UI --> AI[Assistant Gemini ou Ollama]
 ```
 
-`submission_id` relie la soumission, l’évaluation et le retour du mentor.
-`credential_id` identifie l’attestation et permet de retrouver son reçu
-d’ancrage. Le résultat des tests fournit un élément d’évaluation.
-Le mentor décide de la validation de SQL dans ce scénario.
+## 5. Skills du Track 6
 
-### Cas à vérifier
+- `PythonASTArchitectureAuditorSkill`
+- `JobMarketSkillGapAnalyzerSkill`
+- `W3CVerifiableCredentialMinterSkill`
 
-| Cas | Résultat attendu |
+L'agent analyse les preuves, identifie les écarts de compétences et orchestre le processus d'émission. La décision pédagogique reste sous la responsabilité du mentor.
+
+## 6. Scénario de démonstration
+
+L'étudiant soumet un projet pour l'offre `JOB-BI-001`, qui exige Python, SQL et Power BI.
+
+| Élément | Résultat |
 |---|---|
-| Le mentor valide SQL | L’université émet l’attestation signée. Le dashboard vérifie la signature et compare l’empreinte à celle enregistrée sur Anvil. |
-| La validation est en attente | La demande reste en attente et aucune attestation n’est émise. |
-| Une copie de l’attestation remplace `sql` par `power_bi` | La vérification de l’attestation modifiée échoue. |
+| Tests réussis | 9/10 |
+| Score | 90 % |
+| Seuil d'admissibilité | 85 % |
+| Preuves relevées | Python, SQL |
+| Compétence à démontrer | Power BI |
+| Validation pédagogique | SQL |
+| Attestation | Émise après validation |
 
-### Adaptation des modules au Track 6
+L'étudiant peut ensuite partager son dossier avec un recruteur et retirer cette autorisation.
 
-| Membre | Partie du projet |
+Un second scénario obtient 8/10, soit 80 %. Il reste bloqué sous le seuil d'admissibilité et ne permet pas l'émission d'une attestation.
+
+Les évaluations utilisent des dépôts et scénarios de test prédéfinis.
+
+## 7. Installation
+
+### Prérequis
+
+- Git.
+- Docker Desktop.
+- Docker Compose.
+- Connexion Internet pour télécharger les images, les dépendances et les modèles nécessaires.
+
+### Configuration
+
+Depuis la racine du dépôt, dans PowerShell :
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Configurer les variables locales dans `.env`, notamment :
+
+- `DJANGO_SECRET_KEY`
+- `POSTGRES_PASSWORD`
+- `DEMO_PASSWORD`
+- `LLM_PROVIDER`
+- `VOICE_PROVIDER`
+- `LEDGER_ADDRESS`
+
+Le fichier `.env` ne doit jamais être publié sur GitHub.
+
+### Démarrage
+
+```powershell
+docker compose up -d --build --wait
+docker compose ps -a
+```
+
+Le démarrage prévoit les migrations Django, l'initialisation des comptes de démonstration, le téléchargement du modèle Ollama et la vérification ou le déploiement initial du contrat blockchain.
+
+L'installation entièrement neuve n'a pas encore été validée de bout en bout.
+
+### Services accessibles
+
+| Service | Adresse |
 |---|---|
-| **1 — Django, API et UML** | Gérer les soumissions et les retours des mentors via REST et le graphe de compétences côté recruteur via GraphQL avec DataLoader. Adapter PostgreSQL, JWT à quatre rôles et les UML. |
-| **2 — Simulateur, gRPC et ML** | Relier Django au service isolé d’analyse AST et de tests via gRPC. Simuler un historique d’évaluations, détecter les anomalies avec IsolationForest et prévoir le taux d’échec avec une méthode glissante. Mesurer précision, rappel et F1 sur un jeu de test distinct. |
-| **3 — LangGraph et FastMCP** | Construire `SkillGraphMCP`, gérer le parcours en darja et les checkpoints PostgreSQL, et tester les trois skills du Track 6. |
-| **4 — DID, attestation et blockchain** | Émettre et vérifier la W3C VC signée, ancrer son empreinte sur Anvil et fournir le reçu d’ancrage. |
-| **5 — Dashboard, n8n et intégration** | Afficher les évaluations, écarts de compétences, retours du mentor, traces de l’agent et résultats de vérification. Gérer les mises à jour temps réel, les workflows n8n et l’intégration Docker Compose. |
+| Streamlit | http://localhost:8501 |
+| Django | http://localhost:8000 |
+| GraphQL | http://localhost:8000/graphql/ |
+| n8n | http://localhost:5678 |
+| Anvil RPC | http://localhost:8545 |
 
-Les trois skills du Track 6 sont `PythonASTArchitectureAuditorSkill`,
-`JobMarketSkillGapAnalyzerSkill` et `W3CVerifiableCredentialMinterSkill`.
+## 8. Comptes de démonstration
 
-## 📅 Key Academic Dates (DS2 2026–2027)
+| Identifiant | Rôle |
+|---|---|
+| `demo_student` | Étudiant |
+| `demo_university_admin` | Administrateur |
+| `demo_mentor` | Mentor |
+| `demo_recruiter` | Recruteur |
 
-| Milestone | Date & Time | Details |
-| :--- | :--- | :--- |
-| **Project Kickoff** | **Tuesday, November 10, 2026** | Start of the 4-Week Engineering Schedule |
-| **Final Submission Deadline** | **Tuesday, December 8, 2026 at 23:59 (Tunis Time)** | Submit single `.zip` or `.rar` archive to `homework.isg@gmail.com` |
-| **In-Class Oral Defenses** | **Wednesday, Dec 9 – Friday, Dec 11, 2026** | Live code walkthrough, parameter modification & individual Q&A |
+Le mot de passe commun correspond à la variable locale `DEMO_PASSWORD`.
 
-## 🏗️ System Architecture Overview
+Un étudiant peut également créer son propre compte depuis l'interface.
 
-**TuniSovereign-AI** is a 6-layer service-oriented and agentic reference architecture designed for Tunisian public-interest infrastructure across interior and coastal governorates (*Kasserine, Sidi Bouzid, Gafsa, Kairouan, Tozeur, Sfax, Béja*).
+## 9. Assistant IA en darja
+
+### Configuration locale
+
+```env
+LLM_PROVIDER=ollama
+OLLAMA_URL=http://ollama:11434
+OLLAMA_MODEL=llama3.2:1b
+STT_PROVIDER=local
+VOICE_PROVIDER=local
+```
+
+### Configuration Gemini
+
+```env
+LLM_PROVIDER=gemini
+GEMINI_API_KEY=
+GEMINI_MODEL=gemini-3.5-flash-lite
+VOICE_PROVIDER=gemini
+STT_PROVIDER=local
+```
+
+Renseigner une clé Gemini personnelle pour activer ce mode.
+
+L'assistant permet de poser directement une question au microphone. Il explique les compétences acquises et les preuves manquantes en darja tunisienne.
+
+En cas d'échec du traitement audio Gemini, un mécanisme de repli local est prévu.
+
+Le mode cloud est réservé aux données fictives de démonstration. Il ne constitue pas une garantie de souveraineté des données.
+
+## 10. Attestations et blockchain
+
+Le processus d'émission comprend :
+
+1. Évaluation technique admissible.
+2. Validation pédagogique par le mentor.
+3. Génération de l'attestation W3C VC.
+4. Signature numérique Ed25519.
+5. Calcul de l'empreinte SHA-256.
+6. Ancrage sur la blockchain Anvil.
+7. Enregistrement du reçu de transaction.
+8. Vérification depuis les espaces étudiant et recruteur.
+
+La blockchain locale utilise le Chain ID `31337`.
+
+Les attestations peuvent être téléchargées au format JSON. Leur vérification contrôle la signature et l'empreinte ancrée.
+
+La persistance de l'état Anvil est configurée dans Docker Compose.
+
+## 11. Consentement et confidentialité
+
+L'étudiant contrôle les recruteurs autorisés à consulter son dossier.
+
+Les autorisations sont vérifiées côté backend. La révocation retire l'accès du recruteur sans supprimer l'attestation de son titulaire.
+
+L'administrateur ne peut pas accorder le consentement à la place de l'étudiant.
+
+## 12. Automatisation n8n
+
+Les workflows sont disponibles dans le dossier `workflows/`.
+
+### Ingestion planifiée
+
+Le workflow `ingestion_planifiee.json` récupère des observations de la Banque mondiale et les transmet au backend Django.
+
+Configurer les identifiants locaux de l'administrateur dans n8n avant activation.
+
+### Notifications
+
+Le workflow d'alerte reçoit les événements d'évaluation depuis Django.
+
+Les notifications Telegram et Gmail ont été testées lors de l'intégration locale.
+
+Les identifiants Telegram et Gmail doivent être configurés dans n8n. Ils ne sont pas inclus dans le dépôt.
+
+## 13. Tableau de bord analytique
+
+Le tableau de démonstration comprend :
+
+- Indicateurs de performance.
+- Écarts de compétences.
+- Cartographie des offres par gouvernorat.
+- Détection des anomalies.
+- Prévision du taux d'échec.
+- Traces de l'agent.
+- Démonstration de vérification des attestations.
+- Flux SSE réservé aux administrateurs.
+
+Les résultats ML affichés proviennent de données synthétiques de test.
+
+## 14. Structure du dépôt
 
 ```text
-+---------------------------------------------------------------------------------------------------+
-|                   LAYER 6: PROGRAMMATIC COMMAND CENTER & BOUNDARY AUTOMATION                      |
-|     Streamlit + Plotly Geospatial Cockpit (Port 8501)  |  n8n Boundary Webhook Workflows (5678)   |
-+-------------------------------------------+-------------------------------------------------------+
-                                            |
-                    REST (JSON) / Strawberry GraphQL (/graphql/) / WebSockets
-                                            v
-+---------------------------------------------------------------------------------------------------+
-|                 LAYER 1: MULTI-PROTOCOL DJANGO 6 CORE & CUSTOM JWT RBAC GATEWAY                   |
-|  - StakeholderUser (4 Roles: COOP_MEMBER, REGIONAL_AUDITOR, NATIONAL_ADMIN, AGENT_SERVICE)        |
-|  - DRF ViewSets + Custom SimpleJWT Claims (role, governorate, wallet_address)                     |
-|  - Strawberry GraphQL Schema + DataLoader Batching (Zero N+1 SQL Queries)                         |
-|  - gRPC Binary Servicer (proto3 on Port 50051) <--- Tunisian Diurnal Sensor Simulator (HMAC-SHA)  |
-+-------------------+-----------------------------------+-------------------------------------------+
-                    |                                   |
-                    v                                   v
-+---------------------------------------+   +-------------------------------------------------------+
-| LAYER 2: DUAL ML ANOMALY & FORECAST   |   | LAYER 3 & 4: STATEFUL LANGGRAPH AGENT + FASTMCP       |
-| - IsolationForest + Rolling Z-Score   |   | - Cyclic StateGraph (Intake -> Anomaly -> MCP Tool    |
-| - Diurnal Semi-Arid / Cold-Chain Sim  |   |   -> Policy Self-Correction Gate -> ZK Prover)        |
-| - Precision / Recall / F1 Harness     |   | - FastMCP Server (@mcp.resource & @mcp.tool)          |
-+---------------------------------------+   | - 3 Modular Skills (Darja NLP, Anomaly, ZK Web3)      |
-                                            +---------------------------+---------------------------+
-                                                                        |
-                                                       Web3.py + Salted SHA-256 Witness
-                                                                        v
-+---------------------------------------------------------------------------------------------------+
-|              LAYER 5: ZERO-KNOWLEDGE PRIVACY COMMITMENTS & SOLIDITY SMART CONTRACT                |
-|  TuniSovereignLedger.sol on Local Foundry Anvil (Port 8545, ChainID 31337) or Polygon Amoy        |
-|  Verifies: approved_units <= max_quota on-chain without exposing private citizen/plot coordinates |
-+---------------------------------------------------------------------------------------------------+
+backend/       Backend Django et API
+agent/         Agent LangGraph, skills et assistant IA
+grpc_service/  Évaluation technique et Machine Learning
+protos/        Contrats Protocol Buffers
+mcp_server/    Serveur FastMCP
+contracts/     Blockchain et attestations
+dashboard/     Interface Streamlit
+workflows/     Automatisations n8n
+fixtures/      Données et scénarios de test
+scripts/       Scripts d'initialisation
+tests/         Tests automatisés
+docker-compose.yml
+Dockerfile
+.env.example
+README.md
 ```
 
-## 📂 Repository Structure
+## 15. Validation et tests
 
-```text
-tunisovereign_ds2_starter_template/
-├── backend/
-│   └── tunisovereign_core/
-│       ├── models.py                      # 7 core Django 6 ORM models & custom StakeholderUser
-│       ├── api_rest.py                    # DRF ViewSets, custom SimpleJWT claims & Darja webhook
-│       ├── schema_graphql.py              # Strawberry GraphQL schema with DataLoader batching
-│       └── ml_anomaly.py                  # IsolationForest + Rolling Z-Score & Precision/Recall/F1 harness
-├── protos/
-│   └── tunisovereign.proto                # Contract-first Protocol Buffers (proto3) specification
-├── grpc_service/
-│   └── server.py                          # Binary gRPC server (StreamTelemetry & TriggerUrgentAudit)
-├── simulator/
-│   └── tunisian_simulator.py              # Multi-governorate diurnal telemetry & anomaly stream generator
-├── mcp_server/
-│   └── tunisovereign_mcp.py               # Official Python FastMCP server (@mcp.resource & @mcp.tool)
-├── agent/
-│   ├── langgraph_agent.py                 # 5-node stateful LangGraph StateGraph orchestration loop
-│   └── skills/
-│       └── tunisovereign_skills.py        # 3 modular skills: DarjaDialectParser, TelemetryAnomaly, ZKSettlement
-├── contracts/
-│   ├── TuniSovereignLedger.sol            # Solidity ^0.8.20 smart contract enforcing quota compliance
-│   └── web3_zk_client.py                  # Web3.py client & salted zero-knowledge commitment prover
-├── workflows/
-│   └── tunisovereign_n8n_boundary_workflow.json  # Ready-to-import n8n webhook & alert workflow
-├── dashboard/
-│   └── streamlit_command_center.py        # Interactive Streamlit + Plotly Command-Center Dashboard
-├── docker-compose.yml                     # Full containerized stack (Postgres 16, Redis 7, Anvil, n8n, UI)
-├── Dockerfile                             # Python 3.11 container image definition
-├── requirements.txt                       # Python dependencies anchored on Django >= 6.0
-├── .env.example                           # Environment template for Django, Postgres, Groq/Ollama & Web3
-└── LICENSE                                # MIT License
-```
+| Domaine | Résultat |
+|---|---|
+| Suite principale pytest | 74 réussis, 2 ignorés |
+| Tests des permissions Django | 13 réussis |
+| Tests unitaires gRPC et ML | 29 réussis |
+| Repli vocal | 5 réussis |
+| Persistance LangGraph | Testée |
+| Ancrage blockchain | Testé |
+| Persistance Anvil | Testée localement |
+| Intégration Gemini | Testée |
+| Notifications Telegram et Gmail | Testées |
+| Parcours des quatre rôles | Validé localement |
 
-## 🚀 Quickstart Guide
+Les tests du modèle ML utilisent des données synthétiques. Le F1 obtenu est d'environ 0,97 sur le jeu de test concerné.
 
-### Option A: Containerized Stack with Docker Compose
+Le parcours utilisateur complet a été vérifié avec un nouveau compte étudiant : inscription, soumission, évaluation, assistant vocal, attribution du mentor, validation SQL, attestation, partage et révocation.
 
-1. **Copy the environment template:**
-   ```bash
-   cp .env.example .env
-   ```
+## 16. Limites et perspectives
 
-2. **Build and launch all services (PostgreSQL 16, Redis 7, Foundry Anvil EVM, n8n, and Streamlit Cockpit):**
-   ```bash
-   docker compose up --build
-   ```
+TuniSkill-DID est un prototype académique.
 
-3. **Access running endpoints:**
-   - **Streamlit Command Center:** `http://localhost:8501`
-   - **Foundry Anvil Local EVM RPC:** `http://localhost:8545` (`ChainID: 31337`)
-   - **n8n Boundary Workflow Editor:** `http://localhost:5678`
+- L'évaluation GitHub utilise des scénarios prédéfinis et ne constitue pas un audit universel de dépôts arbitraires.
+- Les données ML sont synthétiques.
+- La blockchain est locale et destinée à la démonstration.
+- Gemini nécessite une connexion Internet et une clé API.
+- Les identifiants n8n doivent être configurés localement.
+- L'installation entièrement neuve reste à valider.
+- Les optimisations avancées de sécurité et le durcissement pour la production restent des perspectives.
 
-### Option B: Local Python Virtual Environment (Step-by-Step Verification)
-
-1. **Create and activate a virtual environment:**
-   ```bash
-   python3 -m venv .venv
-   source .venv/bin/activate
-   pip install -r requirements.txt
-   ```
-
-2. **Compile the Protocol Buffers (`proto3`) schema into Python gRPC stubs:**
-   ```bash
-   python -m grpc_tools.protoc \
-     -I./protos \
-     --python_out=./grpc_service \
-     --grpc_python_out=./grpc_service \
-     ./protos/tunisovereign.proto
-   ```
-
-3. **Run the Tunisian Governorate Telemetry Simulator:**
-   ```bash
-   python simulator/tunisian_simulator.py
-   ```
-
-4. **Run the `IsolationForest` ML Anomaly Benchmark (`Precision`, `Recall`, `F1-Score`):**
-   ```bash
-   python backend/tunisovereign_core/ml_anomaly.py
-   ```
-   *Sample Output:*
-   ```text
-   ML Anomaly Evaluation Metrics: {'samples': 500, 'injected_anomalies': 40, 'detected_anomalies': 40, 'precision': 0.875, 'recall': 0.875, 'f1_score': 0.875}
-   ```
-
-5. **Execute the End-to-End Stateful `LangGraph` Agent + `FastMCP` + ZK Blockchain Settlement Loop:**
-   ```bash
-   python agent/langgraph_agent.py
-   ```
-   *Sample Output:*
-   ```text
-   [TuniSovereign-AI Agent | Thread ds2-kasserine-2026-001] Parsed Darja request for Kasserine (Node KAS-SBEITLA-PLOT-04). Anomaly status: CRITICAL (confidence=0.841). MCP approved 3200.0 units (<= 4200.0 max quota). Anchored ZK Commitment 0x7b98ec43b497351b... in Tx 0x3f8a901c2d4e6f8a...
-   ```
-
-6. **Launch the Interactive Command-Center Cockpit:**
-   ```bash
-   streamlit run dashboard/streamlit_command_center.py
-   ```
-
-## 🌍 The 8 Tunisian National Impact Tracks
-
-Every student group (4 students) implements the unified 6-layer **Django 6** architecture applied to **Track 01 (Default Flagship)** or one of the 8 Tunisian National Impact Tracks:
-
-| Track | Code Name | Tunisian Socio-Economic Domain & Core Mission |
-| :---: | :--- | :--- |
-| **Track 01** | **TunicChain-Sovereign** *(Flagship)* | Autonomous ZK Water, SONEDE/GDA Aquifer & Agricultural Cooperative Network for Interior Governorates |
-| **Track 02** | **PharmaSovereign-TN** | Autonomous ZK Drug Authenticity, PCT Cold-Chain Telemetry & Anti-Shortage Protocol |
-| **Track 03** | **TuniRemit-DAO** | Autonomous Diaspora Remittance-to-Capital Swarm & Regional Micro-Syndicate Engine |
-| **Track 04** | **Baladiya-Trust** | Participatory Municipal Budgeting, Quadratic Funding & Geo-Verified Public Works Engine |
-| **Track 05** | **Tunihara-MedGuard** | Predictive CNAM Subsidized Chronic-Care Medication Guard & Epidemiological Forecaster |
-| **Track 06** | **TuniSkill-DID** | Autonomous University-to-Industry Skills-Mismatch Auditor & W3C Verifiable Credential Marketplace |
-| **Track 07** | **SolarSouk-STEG** | Autonomous Agrivoltaic & Rooftop Solar Micro-Grid Balancing & ZK Carbon-Credit Cooperative |
-| **Track 08** | **SoukElFallah-FairTrade** | Autonomous Olive-Oil, Dates & Cereal Anti-Speculation, Price-Stabilization & Export Traceability |
-
-## 🗓️ Structured 4-Week Engineering Roadmap (Nov 10 – Dec 8, 2026)
-
-- **Week 1 (Nov 10 – Nov 17, 2026) — Multi-Protocol Django 6 Foundation (`REST + GraphQL + gRPC + Auth`):**
-  Initialize PostgreSQL/Redis in `docker-compose.yml`, custom `StakeholderUser` (4 roles), UML Class & Sequence Diagrams, custom `SimpleJWT` endpoints, DRF ViewSets, Strawberry GraphQL with `DataLoader`, and `grpcio` telemetry ingestion.
-- **Week 2 (Nov 18 – Nov 24, 2026) — ML Anomaly Engine, Custom `FastMCP` Server & Modular Skills:**
-  Implement `IsolationForest` + Rolling Statistical Z-Score anomaly detection with Precision/Recall/F1 evaluation, expose domain `@mcp.resource()` and `@mcp.tool()` endpoints via `FastMCP`, and unit-test the 3 modular Agent Skills.
-- **Week 3 (Nov 25 – Dec 1, 2026) — Cyclic `LangGraph` Agent & ZK Solidity Settlement:**
-  Wire the 5-node `LangGraph` state machine with policy self-correction loops, compile and deploy `TuniSovereignLedger.sol` on local Foundry Anvil, and anchor salted SHA-256 / ZK range commitments via `Web3.py`.
-- **Week 4 (Dec 2 – Dec 8, 2026) — Command-Center Dashboard, `n8n` Boundary Automation & Packaging:**
-  Connect the live Governorate Map, Telemetry Charts, Agent Trace Console, and On-Chain Verifier in Streamlit/Web UI, import `workflows/tunisovereign_n8n_boundary_workflow.json`, record the 5–10 min `.mp4` demo video, and submit by **Tuesday, December 8, 2026 at 23:59**.
-
-## 📊 20-Point Evaluation Rubric Summary
-
-| Section | Architectural Component | Points |
-| :--- | :--- | :---: |
-| **1** | **UML Modeling & Architectural Justification** (Class Diagram, Sequence Diagram, Protocol & Agent Comparison Matrices) | **2.50** |
-| **2** | **Django 6 Core, Custom JWT RBAC & Multi-Protocol API Layer** (DRF REST + Strawberry GraphQL `DataLoader` + `gRPC` `proto3`) | **4.00** |
-| **3** | **ML Anomaly Detection & Forecasting Engine** (`IsolationForest` + Z-Score/Forecasting + Precision/Recall/F1 Benchmark) | **2.50** |
-| **4** | **Stateful `LangGraph` Loop, Custom `FastMCP` Server & 3 Modular Agent Skills** | **3.00** |
-| **5** | **Blockchain Smart Contract (`TuniSovereignLedger.sol`) & Zero-Knowledge Privacy Layer** | **1.50** |
-| **6** | **Programmatic Dashboard, Real-Time Streaming, `n8n` Boundary Automation & Docker Reproducibility** | **1.50** |
-| **7** | **Individual Oral Defense, Live Code Walkthrough & Q&A Mastery** | **5.00** |
-| **Total** | **DS2 Capstone Total Score** | **20.00** |
-
-## 📬 Submission Instructions
-
-Send a single compressed archive (`.zip` or `.rar`) to **`homework.isg@gmail.com`** before **Tuesday, December 8, 2026 at 23:59 (Tunis Time)** with the subject line:
-```text
-[DS2 2026-2027 - Track #X] Track Name - [Section: BI1/BI2/BIS1/BIS2] - [Group Number & Members]
-```
-Your archive must include:
-1. Complete executable source code, `docker-compose.yml`, and `README.md`.
-2. Presentation slides (`.pptx` and `.pdf`) containing your UML diagrams, architecture diagrams, comparison matrices, screenshots, and F1 evaluation metrics.
-3. A 5–10 minute end-to-end demonstration video (`.mp4`).
-
-**Author & Coordinator:** Chaouki Bayoudhi — Higher Institute of Management of Tunis (ISG Tunis), University of Tunis.
-
-
-## Lancer la démo TuniSkill-DID — Track 6
-
-Les commandes ci-dessous s’exécutent dans PowerShell, à la racine du dépôt, avec Docker Desktop démarré. Pour une nouvelle installation, créer `.env` à partir de `.env.example` et renseigner les valeurs locales. Garder `.env` hors du dépôt.
-
-### Démarrer la plateforme et déployer le contrat
+## 17. Arrêt de la plateforme
 
 ```powershell
-if (-not (Test-Path .env)) { Copy-Item .env.example .env }
-
-docker compose up -d --wait db redis anvil-blockchain
-
-docker compose run --rm --no-deps --build backend python -m contracts.web3_zk_client deploy
+docker compose stop
 ```
 
-Recopier l’adresse du contrat affichée par le déploiement dans `LEDGER_ADDRESS` dans `.env`, puis démarrer les services applicatifs sur le même projet Compose.
+Ne pas utiliser `docker compose down -v` si les données PostgreSQL, les attestations, les workflows et les modèles doivent être conservés.
 
-```powershell
-docker compose up -d --build grpc backend dashboard n8n-boundary
-docker compose ps
-```
+## 18. Livraison académique
 
-- Django : `http://localhost:8000`
-- Dashboard : `http://localhost:8501`
-- n8n : `http://localhost:5678`
-- Anvil : `http://localhost:8545`
+**Date limite : 8 décembre 2026 à 23:59, heure de Tunis.**
 
-### Configurer l’ingestion n8n
+Le rendu comprend :
 
-Dans n8n, ouvrir le workflow d’ingestion provenant de `workflows/ingestion_planifiee.json`. Dans le nœud **Connexion Django**, associer un identifiant **Custom Auth** avec ce corps JSON, en remplaçant le mot de passe par la valeur locale de `DEMO_PASSWORD`.
+- Code source complet.
+- Docker Compose et README.
+- Présentation PowerPoint et PDF.
+- Diagrammes UML et architecture.
+- Matrices de comparaison.
+- Résultats des évaluations.
+- Vidéo de démonstration de 5 à 10 minutes.
 
-```json
-{
-  "body": {
-    "username": "demo_university_admin",
-    "password": "MOT_DE_PASSE_DE_DEMO_LOCAL"
-  }
-}
-```
+Adresse de remise : homework.isg@gmail.com.
 
-Exécuter le workflow une fois et vérifier la réponse du dernier nœud HTTP. Le scénario de test enregistre cinq observations de la Banque mondiale. Publier le workflow pour activer l’horaire configuré. Le workflow d’alerte se trouve dans `workflows/alerte_webhook.json` et nécessite sa propre configuration avant activation.
+## Remerciements
 
-### Montrer les événements SSE
-
-Le dashboard standard sert au parcours étudiant. Pour afficher le flux SSE avec le compte administrateur, lancer un aperçu séparé sur `http://127.0.0.1:8508`.
-
-```powershell
-$previousDemoPassword = $env:DEMO_PASSWORD
-try {
-    $env:DEMO_PASSWORD = (docker compose exec -T backend printenv DEMO_PASSWORD | Out-String).Trim()
-    if (-not $env:DEMO_PASSWORD) { throw "DEMO_PASSWORD introuvable." }
-    docker compose run --rm -d --no-deps `
-        -p 127.0.0.1:8508:8501 `
-        -e DASHBOARD_USER=demo_university_admin -e DEMO_PASSWORD dashboard
-}
-finally {
-    $env:DEMO_PASSWORD = $previousDemoPassword
-}
-```
-
-Sélectionner **API réelle** dans l’aperçu. Laisser le panneau **Flux d’événements en direct** ouvert et créer une soumission avec le compte étudiant. La nouvelle référence doit apparaître sans recharger la page.
-
-### Reproduire le test LLM local
-
-L’appel LLM a été testé avec `llama3.2:1b` dans un conteneur Ollama nommé `tuniskill-ollama`, relié au même réseau Docker que le backend. Une fois ce modèle disponible, lancer :
-
-```powershell
-docker compose exec -T `
-    -e LLM_PROVIDER=ollama `
-    -e OLLAMA_URL=http://tuniskill-ollama:11434 `
-    -e OLLAMA_MODEL=llama3.2:1b `
-    backend python -m agent.voice_demo texte "Chnowa mazelt lezmeni nraja3 ?"
-```
-
-`source : llm` confirme que la réponse a été générée par le modèle. Ce test porte sur une question écrite. La transcription audio locale a été vérifiée séparément.
-
-
-## Contributrices
-
-Contributrices : Mey Tazeghdanti, Fatma Wahabi Zahra, Donia Njeh, Emna Sassi et Sarra Rmadi.
+Projet réalisé dans le cadre du DS2 d'AI Engineering and Software Architecture in the Era of AI and AI Agents, sous la coordination de Chaouki Bayoudhi, à l'ISG Tunis.

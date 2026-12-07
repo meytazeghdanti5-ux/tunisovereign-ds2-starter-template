@@ -151,6 +151,12 @@ class SubmissionAccessUpdateView(UpdateAPIView):
 
     @transaction.atomic
     def patch(self, request, *args, **kwargs):
+        if "authorized_recruiters" in request.data:
+            raise ValidationError({
+                "authorized_recruiters":
+                    "Le partage nécessite le consentement de l'étudiant."
+            })
+
         return super().patch(request, *args, **kwargs)
 
     def get_queryset(self):
@@ -263,3 +269,208 @@ class MarketDataView(APIView):
             MarketObservationSerializer(observation).data,
             status=status.HTTP_201_CREATED if created else status.HTTP_200_OK,
         )
+# ---------- Espaces authentifiés ----------
+
+class CurrentUserView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        return Response({
+            "username": request.user.username,
+            "role": request.user.role,
+            "holder_did": request.user.holder_did,
+        })
+
+
+class AdminSubmissionsView(APIView):
+    permission_classes = [IsUniversityAdmin]
+
+    def get(self, request):
+        submissions = (
+            ProjectSubmission.objects
+            .select_related("student", "mentor", "offer", "assessment")
+            .prefetch_related("skill_reviews__skill", "authorized_recruiters")
+            .order_by("-created_at")
+        )
+
+        results = []
+
+        for submission in submissions:
+            data = dict(ProjectSubmissionSerializer(submission).data)
+
+            data["student"] = submission.student.username
+            data["mentor"] = (
+                submission.mentor.username
+                if submission.mentor else None
+            )
+            data["authorized_recruiters"] = list(
+                submission.authorized_recruiters.values_list(
+                    "username", flat=True
+                )
+            )
+
+            results.append(data)
+
+        return Response(results)
+
+
+class AdminStakeholdersView(APIView):
+    permission_classes = [IsUniversityAdmin]
+
+    def get(self, request):
+        users = StakeholderUser.objects.filter(
+            is_active=True,
+            role__in=[
+                StakeholderUser.Role.MENTOR,
+                StakeholderUser.Role.RECRUITER,
+            ],
+        ).values("username", "role")
+
+        return Response(list(users))
+
+
+class MentorSubmissionsView(APIView):
+    permission_classes = [IsMentor]
+
+    def get(self, request):
+        submissions = (
+            ProjectSubmission.objects
+            .filter(mentor=request.user)
+            .select_related("student", "offer", "assessment")
+            .prefetch_related("skill_reviews__skill")
+            .order_by("-created_at")
+        )
+
+        results = []
+
+        for submission in submissions:
+            data = dict(ProjectSubmissionSerializer(submission).data)
+            data["student"] = submission.student.username
+
+            results.append(data)
+
+        return Response(results)
+class StudentCredentialView(APIView):
+    permission_classes = [IsStudent]
+
+    def get(self, request, reference):
+        from .models import VerifiableCredential
+
+        credential = get_object_or_404(
+            VerifiableCredential,
+            submission__reference=reference,
+            submission__student=request.user,
+        )
+
+        return Response({
+            "credential_id": credential.credential_id,
+            "vc": credential.vc,
+            "credential_hash": credential.credential_hash,
+            "tx_hash": credential.tx_hash,
+            "contract_address": credential.contract_address,
+            "chain_id": credential.chain_id,
+            "block_number": credential.block_number,
+            "created_at": credential.created_at,
+        })
+
+
+class StudentCredentialVerifyView(APIView):
+    permission_classes = [IsStudent]
+
+    def get(self, request, reference):
+        from .models import VerifiableCredential
+        from contracts.web3_zk_client import verify_credential
+        from contracts.vc_credentials import (
+            demo_issuer_key,
+            did_key_from_public,
+        )
+
+        credential = get_object_or_404(
+            VerifiableCredential,
+            submission__reference=reference,
+            submission__student=request.user,
+        )
+
+        trusted_issuers = {
+            did_key_from_public(
+                demo_issuer_key().public_key()
+            )
+        }
+
+        result = verify_credential(
+            credential.vc,
+            credential.contract_address,
+            trusted_issuers,
+        )
+
+        return Response(result)
+class StudentRecruitersView(APIView):
+    permission_classes = [IsStudent]
+
+    def get(self, request):
+        recruiters = StakeholderUser.objects.filter(
+            role=StakeholderUser.Role.RECRUITER,
+            is_active=True,
+        ).order_by("username")
+
+        return Response(
+            list(recruiters.values("username"))
+        )
+
+
+class StudentConsentView(APIView):
+    permission_classes = [IsStudent]
+
+    def get(self, request, reference):
+        submission = get_object_or_404(
+            ProjectSubmission,
+            reference=reference,
+            student=request.user,
+        )
+
+        return Response({
+            "authorized_recruiters": list(
+                submission.authorized_recruiters.values_list(
+                    "username", flat=True
+                )
+            )
+        })
+
+    @transaction.atomic
+    def patch(self, request, reference):
+        submission = get_object_or_404(
+            ProjectSubmission.objects.select_for_update(),
+            reference=reference,
+            student=request.user,
+        )
+
+        usernames = request.data.get("authorized_recruiters")
+
+        if not isinstance(usernames, list) or not all(
+            isinstance(name, str) for name in usernames
+        ):
+            raise ValidationError({
+                "authorized_recruiters": "Une liste est attendue."
+            })
+
+        recruiters = list(
+            StakeholderUser.objects.filter(
+                username__in=usernames,
+                role=StakeholderUser.Role.RECRUITER,
+                is_active=True,
+            )
+        )
+
+        if len(recruiters) != len(set(usernames)):
+            raise ValidationError({
+                "authorized_recruiters": "Recruteur invalide."
+            })
+
+        submission.authorized_recruiters.set(recruiters)
+
+        return Response({
+            "reference": submission.reference,
+            "authorized_recruiters": [
+                recruiter.username for recruiter in recruiters
+            ],
+        })

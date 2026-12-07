@@ -1,4 +1,4 @@
-(
+﻿(
     "Transcription audio : locale (faster-whisper, sans clé) ou via l'API Whisper de Groq.\n"
     "Meilleur effort : la darja n'est pas une langue officielle du modèle (on demande l'arabe).\n"
     '\n'
@@ -7,6 +7,7 @@
 import io
 import os
 from typing import Callable
+from functools import lru_cache
 
 import httpx
 
@@ -18,6 +19,7 @@ class SpeechError(Exception):
     """Transcription indisponible ou inutilisable."""
 
 
+@lru_cache(maxsize=1)
 def _load_local_model():
     from faster_whisper import WhisperModel  # import tardif : modèle lourd
 
@@ -49,7 +51,7 @@ class SpeechClient:
         try:
             if self._model is None:
                 self._model = self._model_loader()
-            segments, _info = self._model.transcribe(io.BytesIO(audio), language="ar", beam_size=5)
+            segments, _info = self._model.transcribe(io.BytesIO(audio), language="ar", beam_size=1, vad_filter=True)
             text = " ".join(segment.text.strip() for segment in segments)
         except Exception as exc:
             raise SpeechError(f"Transcription locale échouée : {exc}") from exc

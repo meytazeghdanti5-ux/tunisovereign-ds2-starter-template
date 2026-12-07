@@ -4,25 +4,25 @@
       {
         "kind": "sql_query",
         "name": "LEFT JOIN",
-        "line": 3,
+        "line": 5,
         "complexity": 1
       },
       {
         "kind": "function",
         "name": "load_data",
-        "line": 10,
+        "line": 12,
         "complexity": 1
       },
       {
         "kind": "function",
         "name": "average_grade",
-        "line": 17,
+        "line": 19,
         "complexity": 3
       },
       {
         "kind": "function",
         "name": "classify",
-        "line": 24,
+        "line": 26,
         "complexity": 3
       }
     ],
@@ -37,13 +37,13 @@
       {
         "kind": "function",
         "name": "run_report",
-        "line": 6,
+        "line": 8,
         "complexity": 1
       },
       {
         "kind": "function",
         "name": "compute",
-        "line": 10,
+        "line": 12,
         "complexity": 1
       }
     ],
@@ -54,22 +54,22 @@
       {
         "rule_id": "B404",
         "severity": "LOW",
-        "line": 1
+        "line": 3
       },
       {
         "rule_id": "B105",
         "severity": "LOW",
-        "line": 3
+        "line": 5
       },
       {
         "rule_id": "B602",
         "severity": "HIGH",
-        "line": 7
+        "line": 9
       },
       {
         "rule_id": "B307",
         "severity": "MEDIUM",
-        "line": 11
+        "line": 13
       }
     ]
   }

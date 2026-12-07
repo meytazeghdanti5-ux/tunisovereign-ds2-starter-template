@@ -14,8 +14,10 @@ class FakeModel:
     def __init__(self, texts):
         self._texts = texts
 
-    def transcribe(self, audio, language=None, beam_size=None):
+    def transcribe(self, audio, language=None, beam_size=None, vad_filter=False):
         assert language == "ar"
+        assert beam_size == 1
+        assert vad_filter is True
         return [Segment(t) for t in self._texts], None
 
 
