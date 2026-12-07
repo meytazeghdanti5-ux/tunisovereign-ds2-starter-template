@@ -1,5 +1,7 @@
 """Dashboard TuniSkill-DID (Track 6) - mode démo + API réelle."""
 import json
+from collections import deque
+from threading import Thread
 import os
 from pathlib import Path
 
@@ -83,7 +85,10 @@ st.caption("ISG Tunis - DS2 Track 6. Données fictives du scénario commun.")
 reference = None
 if mode == "API réelle":
     offers, err = api_get(backend, "/api/offers/")
-    subs, err2 = api_get(backend, "/api/submissions/")
+    if DEMO_USER == "demo_university_admin":
+        subs, err2 = [], None
+    else:
+        subs, err2 = api_get(backend, "/api/submissions/")
     if err or err2:
         st.warning(f"Backend injoignable, repli sur le mode démo : {err or err2}")
     else:
@@ -140,7 +145,8 @@ if mode == "API réelle":
                         except ValueError as error:
                             st.error(str(error))
         else:
-            st.info("Aucune soumission pour ce compte.")
+            if DEMO_USER != "demo_university_admin":
+                st.info("Aucune soumission pour ce compte.")
 
 # ---------- 1. KPI ----------
 label, level = DECISION_LABEL.get(case["decision"], (case["decision"], "info"))
@@ -328,8 +334,62 @@ if st.button("Rejouer le flux en direct"):
 st.session_state.setdefault("live_idx", len(case["trace"]))
 
 
+def read_event_stream(base, updates):
+    try:
+        login = requests.post(
+            f"{base}/api/token/",
+            json={"username": DEMO_USER, "password": DEMO_PASS},
+            timeout=3,
+        )
+        login.raise_for_status()
+        headers = {"Authorization": f"Bearer {login.json()['access']}"}
+        with requests.get(
+            f"{base}/api/events/stream/",
+            headers=headers,
+            stream=True,
+            timeout=(3, 5),
+        ) as response:
+            if response.status_code == 403:
+                updates.append((None, "Le flux SSE est reserve aux administrateurs."))
+                return
+            response.raise_for_status()
+            for line in response.iter_lines(chunk_size=1):
+                if line.startswith(b"data: "):
+                    updates.append((json.loads(line[6:]), None))
+    except (requests.RequestException, ValueError, KeyError):
+        updates.append((None, "Connexion au flux SSE impossible."))
+
+
 @st.fragment(run_every=2)
 def live_feed():
+    if mode == "API r\u00e9elle":
+        base = backend.rstrip("/")
+        if base != DEFAULT_BACKEND.rstrip("/"):
+            st.info("Le flux SSE utilise l'URL du backend configure.")
+            return
+
+        updates = st.session_state.setdefault("sse_updates", deque(maxlen=1))
+        worker = st.session_state.get("sse_worker")
+        latest = updates[-1] if updates else None
+
+        if latest and latest[1]:
+            st.warning(latest[1])
+            if st.button("Reconnecter le flux SSE"):
+                updates.clear()
+                st.rerun()
+            return
+
+        if worker is None or not worker.is_alive():
+            worker = Thread(target=read_event_stream, args=(base, updates), daemon=True)
+            st.session_state["sse_worker"] = worker
+            worker.start()
+
+        if latest:
+            st.dataframe(latest[0], use_container_width=True)
+        else:
+            st.info("Connexion au flux SSE en cours...")
+        return
+
     idx = st.session_state["live_idx"]
     for line in case["trace"][:idx]:
         st.text(line)

@@ -159,6 +159,10 @@ class DashboardEventsView(APIView):
     permission_classes = [IsUniversityAdmin]
 
     def get(self, request):
+        return Response(self.recent_events())
+
+    @staticmethod
+    def recent_events():
         submissions = ProjectSubmission.objects.order_by("-created_at", "-pk")[:50]
         reviews = SkillReview.objects.select_related("submission").order_by(
             "-created_at", "-pk"
@@ -202,7 +206,40 @@ class DashboardEventsView(APIView):
             for assessment in assessments
         )
         events.sort(key=lambda event: (event["date"], event["id"]), reverse=True)
-        return Response(events[:50])
+        return events[:50]
+
+
+class DashboardEventsStreamView(DashboardEventsView):
+    def get(self, request):
+        import json
+        from time import monotonic, sleep
+
+        from django.core.serializers.json import DjangoJSONEncoder
+        from django.db import close_old_connections
+        from django.http import StreamingHttpResponse
+
+        def stream():
+            deadline = monotonic() + 20
+            previous = None
+            while monotonic() < deadline:
+                close_old_connections()
+                try:
+                    snapshot = json.dumps(self.recent_events(), cls=DjangoJSONEncoder)
+                finally:
+                    close_old_connections()
+
+                if snapshot != previous:
+                    yield f"data: {snapshot}\n\n"
+                    previous = snapshot
+                else:
+                    yield ": heartbeat\n\n"
+                sleep(1)
+
+        response = StreamingHttpResponse(stream(), content_type="text/event-stream")
+        response["Cache-Control"] = "no-cache"
+        response["X-Accel-Buffering"] = "no"
+        return response
+
 
 class MarketDataView(APIView):
     permission_classes = [IsUniversityAdmin]
