@@ -1,14 +1,18 @@
-"""
-Détection d'anomalies sur l'historique d'évaluations (IsolationForest).
-
-Le modèle apprend sur history_train.csv (sans utiliser les étiquettes) puis
-est mesuré sur history_test.csv, un jeu distinct (autre période, autre graine).
-Métriques : précision, rappel, F1 pour la classe « anomalie ».
-
-Usage :
-    python simulator/anomaly_model.py
-    python simulator/anomaly_model.py --contamination 0.15 --n-estimators 100
-"""
+(
+    '\n'
+    "Détection d'anomalies sur l'historique d'évaluations (IsolationForest).\n"
+    '\n'
+    'Le modèle apprend sur history_train.csv (sans utiliser les étiquettes) puis\n'
+    'est mesuré sur history_test.csv, un jeu distinct (autre période, autre graine).\n'
+    'Métriques : précision, rappel, F1 pour la classe « anomalie ».\n'
+    '\n'
+    'Usage :\n'
+    '    python simulator/anomaly_model.py\n'
+    '    python simulator/anomaly_model.py --contamination 0.15 --n-estimators 100\n'
+    '\n'
+    '\n'
+    'Contributrices : Mey Tazeghdanti, Fatma Wahabi Zahra, Donia Njeh, Emna Sassi et Sarra Rmadi.'
+)
 import argparse
 from pathlib import Path
 

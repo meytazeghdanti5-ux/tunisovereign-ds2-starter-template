@@ -1,7 +1,11 @@
-"""
-Tests de run_bandit : une analyse qui n'a pas eu lieu doit lever une erreur.
-Usage :  python grpc_service/test_security_audit.py -v
-"""
+(
+    '\n'
+    "Tests de run_bandit : une analyse qui n'a pas eu lieu doit lever une erreur.\n"
+    'Usage :  python grpc_service/test_security_audit.py -v\n'
+    '\n'
+    '\n'
+    'Contributrices : Mey Tazeghdanti, Fatma Wahabi Zahra, Donia Njeh, Emna Sassi et Sarra Rmadi.'
+)
 import subprocess
 import sys
 import unittest

@@ -1,4 +1,8 @@
-"""Contexte progressif : à chaque étape, on ne charge que la fiche SKILL.md utile."""
+(
+    'Contexte progressif : à chaque étape, on ne charge que la fiche SKILL.md utile.\n'
+    '\n'
+    'Contributrices : Mey Tazeghdanti, Fatma Wahabi Zahra, Donia Njeh, Emna Sassi et Sarra Rmadi.'
+)
 from pathlib import Path
 
 SKILLS_DIR = Path(__file__).resolve().parent / "skills"

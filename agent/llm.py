@@ -1,4 +1,8 @@
-"""Couche LLM (Ollama ou Groq). Le modèle reformule seulement : la décision reste dans agent/state.py."""
+(
+    'Couche LLM (Ollama ou Groq). Le modèle reformule seulement : la décision reste dans agent/state.py.\n'
+    '\n'
+    'Contributrices : Mey Tazeghdanti, Fatma Wahabi Zahra, Donia Njeh, Emna Sassi et Sarra Rmadi.'
+)
 import os
 from typing import Callable
 

@@ -1,8 +1,12 @@
-"""
-Tunisian Governorate Telemetry & Anomaly Stream Simulator
-Generates diurnal/seasonal telemetry across Kasserine, Sidi Bouzid, Gafsa, Kairouan, and Tozeur,
-injects controlled stress anomalies, and triggers the TuniSovereign-AI pipeline.
-"""
+(
+    '\n'
+    'Tunisian Governorate Telemetry & Anomaly Stream Simulator\n'
+    'Generates diurnal/seasonal telemetry across Kasserine, Sidi Bouzid, Gafsa, Kairouan, and Tozeur,\n'
+    'injects controlled stress anomalies, and triggers the TuniSovereign-AI pipeline.\n'
+    '\n'
+    '\n'
+    'Contributrices : Mey Tazeghdanti, Fatma Wahabi Zahra, Donia Njeh, Emna Sassi et Sarra Rmadi.'
+)
 import hashlib
 import hmac
 import math

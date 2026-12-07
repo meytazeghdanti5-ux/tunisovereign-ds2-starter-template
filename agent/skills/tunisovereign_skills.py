@@ -1,3 +1,5 @@
+"""Contributrices : Mey Tazeghdanti, Fatma Wahabi Zahra, Donia Njeh, Emna Sassi et Sarra Rmadi."""
+
 import hashlib
 import json
 from dataclasses import dataclass

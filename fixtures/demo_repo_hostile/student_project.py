@@ -1,5 +1,7 @@
 # Dépôt HOSTILE de démonstration : il sert uniquement à prouver l'isolement.
 # Il n'est jamais exécuté en dehors de l'exécuteur isolé.
+"""Contributrices : Mey Tazeghdanti, Fatma Wahabi Zahra, Donia Njeh, Emna Sassi et Sarra Rmadi."""
+
 import os
 import socket
 

@@ -1,4 +1,8 @@
-"""Dashboard TuniSkill-DID (Track 6) - mode démo + API réelle."""
+(
+    'Dashboard TuniSkill-DID (Track 6) - mode démo + API réelle.\n'
+    '\n'
+    'Contributrices : Mey Tazeghdanti, Fatma Wahabi Zahra, Donia Njeh, Emna Sassi et Sarra Rmadi.'
+)
 import json
 from collections import deque
 from threading import Thread

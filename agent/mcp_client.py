@@ -1,4 +1,8 @@
-"""Client MCP : lance le serveur SkillGraphMCP (stdio) et appelle sa resource puis son tool."""
+(
+    'Client MCP : lance le serveur SkillGraphMCP (stdio) et appelle sa resource puis son tool.\n'
+    '\n'
+    'Contributrices : Mey Tazeghdanti, Fatma Wahabi Zahra, Donia Njeh, Emna Sassi et Sarra Rmadi.'
+)
 import asyncio
 import json
 import sys

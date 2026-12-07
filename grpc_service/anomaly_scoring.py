@@ -1,15 +1,19 @@
-"""
-Détecteur d'anomalies pour le flux d'événements (IsolationForest).
-
-Le modèle est entraîné au démarrage du serveur à partir du simulateur (graine
-fixe) : aucun fichier de modèle à transporter, résultat reproductible. Si
-l'entraînement échoue, le serveur ne démarre pas (pas de repli silencieux).
-
-Un « échantillon » est l'ensemble des 3 mesures d'une même région à un même
-instant : failure_rate, duration_s, submissions. Les événements qui ne peuvent
-pas former un échantillon complet (région ou horodatage absent, mesure
-manquante) sont jugés par une règle simple de repli : failure_rate > 0,5.
-"""
+(
+    '\n'
+    "Détecteur d'anomalies pour le flux d'événements (IsolationForest).\n"
+    '\n'
+    'Le modèle est entraîné au démarrage du serveur à partir du simulateur (graine\n'
+    'fixe) : aucun fichier de modèle à transporter, résultat reproductible. Si\n'
+    "l'entraînement échoue, le serveur ne démarre pas (pas de repli silencieux).\n"
+    '\n'
+    "Un « échantillon » est l'ensemble des 3 mesures d'une même région à un même\n"
+    'instant : failure_rate, duration_s, submissions. Les événements qui ne peuvent\n'
+    'pas former un échantillon complet (région ou horodatage absent, mesure\n'
+    'manquante) sont jugés par une règle simple de repli : failure_rate > 0,5.\n'
+    '\n'
+    '\n'
+    'Contributrices : Mey Tazeghdanti, Fatma Wahabi Zahra, Donia Njeh, Emna Sassi et Sarra Rmadi.'
+)
 import sys
 from pathlib import Path
 

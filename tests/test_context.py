@@ -1,3 +1,5 @@
+"""Contributrices : Mey Tazeghdanti, Fatma Wahabi Zahra, Donia Njeh, Emna Sassi et Sarra Rmadi."""
+
 from langgraph.types import Command
 
 from agent.context import STEP_SKILLS, instructions_for

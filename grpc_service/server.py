@@ -1,13 +1,17 @@
-"""
-Service gRPC d'évaluation - TuniSkill-DID (Track 6)
-Implémente AssessmentService défini dans protos/tunisovereign.proto.
-Version 6 : analyse AST réelle (ast_audit.py), constats de sécurité réels
-(security_audit.py / Bandit) et tests exécutés pour de vrai dans un processus
-isolé (isolated_tests.py). Le flux d'événements est analysé par un modèle
-IsolationForest (anomaly_scoring.py). Seuls anomaly_score / anomaly_flag de
-EvaluateSubmission viennent encore de demo_scenario.
-Valeurs de severity : LOW, MEDIUM, HIGH (HIGH = grave).
-"""
+(
+    '\n'
+    "Service gRPC d'évaluation - TuniSkill-DID (Track 6)\n"
+    'Implémente AssessmentService défini dans protos/tunisovereign.proto.\n'
+    'Version 6 : analyse AST réelle (ast_audit.py), constats de sécurité réels\n'
+    '(security_audit.py / Bandit) et tests exécutés pour de vrai dans un processus\n'
+    "isolé (isolated_tests.py). Le flux d'événements est analysé par un modèle\n"
+    'IsolationForest (anomaly_scoring.py). Seuls anomaly_score / anomaly_flag de\n'
+    'EvaluateSubmission viennent encore de demo_scenario.\n'
+    'Valeurs de severity : LOW, MEDIUM, HIGH (HIGH = grave).\n'
+    '\n'
+    '\n'
+    'Contributrices : Mey Tazeghdanti, Fatma Wahabi Zahra, Donia Njeh, Emna Sassi et Sarra Rmadi.'
+)
 import subprocess
 import time
 from concurrent import futures

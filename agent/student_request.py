@@ -1,4 +1,8 @@
-"""Demande de l'étudiante en darja (texte ou voix) : réponse fondée sur les preuves enregistrées."""
+(
+    "Demande de l'étudiante en darja (texte ou voix) : réponse fondée sur les preuves enregistrées.\n"
+    '\n'
+    'Contributrices : Mey Tazeghdanti, Fatma Wahabi Zahra, Donia Njeh, Emna Sassi et Sarra Rmadi.'
+)
 from agent.llm import LLMClient, LLMError, SYSTEM
 from agent.speech import ALLOWED_EXTENSIONS, MAX_AUDIO_BYTES, SpeechClient, SpeechError
 

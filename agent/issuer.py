@@ -1,8 +1,12 @@
-"""Choix de l'émetteur d'attestation.
-VC_ISSUER = fixture   (défaut) émetteur simulé
-          = m4        VC signée + ancrage sur la chaîne, via issue_and_anchor de M4
-          = m4_signed VC signée seulement, sans blockchain
-Pour m4 : variables LEDGER_ADDRESS (obligatoire) et WEB3_RPC_URL (voir contracts/web3_zk_client.py)."""
+(
+    "Choix de l'émetteur d'attestation.\n"
+    'VC_ISSUER = fixture   (défaut) émetteur simulé\n'
+    '          = m4        VC signée + ancrage sur la chaîne, via issue_and_anchor de M4\n'
+    '          = m4_signed VC signée seulement, sans blockchain\n'
+    'Pour m4 : variables LEDGER_ADDRESS (obligatoire) et WEB3_RPC_URL (voir contracts/web3_zk_client.py).\n'
+    '\n'
+    'Contributrices : Mey Tazeghdanti, Fatma Wahabi Zahra, Donia Njeh, Emna Sassi et Sarra Rmadi.'
+)
 import os
 from typing import Callable
 

@@ -1,4 +1,8 @@
-"""Essai réel : python -m agent.voice_demo audio CHEMIN  |  python -m agent.voice_demo texte "phrase" """
+(
+    'Essai réel : python -m agent.voice_demo audio CHEMIN  |  python -m agent.voice_demo texte "phrase" \n'
+    '\n'
+    'Contributrices : Mey Tazeghdanti, Fatma Wahabi Zahra, Donia Njeh, Emna Sassi et Sarra Rmadi.'
+)
 import sys
 from pathlib import Path
 

@@ -371,3 +371,8 @@ docker compose exec -T `
 ```
 
 `source : llm` confirme que la réponse a été générée par le modèle. Ce test porte sur une question écrite. La transcription audio locale a été vérifiée séparément.
+
+
+## Contributrices
+
+Contributrices : Mey Tazeghdanti, Fatma Wahabi Zahra, Donia Njeh, Emna Sassi et Sarra Rmadi.

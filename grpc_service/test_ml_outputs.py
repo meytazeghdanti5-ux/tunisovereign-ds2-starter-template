@@ -1,8 +1,12 @@
-"""
-Vérifie le fichier versionné lu par le dashboard : fixtures/ml_outputs.json.
-Il doit être valide, complet et cohérent avec les résultats documentés.
-Usage :  python grpc_service/test_ml_outputs.py -v
-"""
+(
+    '\n'
+    'Vérifie le fichier versionné lu par le dashboard : fixtures/ml_outputs.json.\n'
+    'Il doit être valide, complet et cohérent avec les résultats documentés.\n'
+    'Usage :  python grpc_service/test_ml_outputs.py -v\n'
+    '\n'
+    '\n'
+    'Contributrices : Mey Tazeghdanti, Fatma Wahabi Zahra, Donia Njeh, Emna Sassi et Sarra Rmadi.'
+)
 import json
 import sys
 import unittest

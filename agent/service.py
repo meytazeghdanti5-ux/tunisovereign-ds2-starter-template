@@ -1,5 +1,9 @@
-"""Point d'entrée de l'agent pour Django (M1) et le dashboard (M5).
-Opérations : start_case, get_case, resume_case, retry_case. Le dossier est identifié par submission_id."""
+(
+    "Point d'entrée de l'agent pour Django (M1) et le dashboard (M5).\n"
+    'Opérations : start_case, get_case, resume_case, retry_case. Le dossier est identifié par submission_id.\n'
+    '\n'
+    'Contributrices : Mey Tazeghdanti, Fatma Wahabi Zahra, Donia Njeh, Emna Sassi et Sarra Rmadi.'
+)
 from langgraph.types import Command
 
 from agent.langgraph_agent import build_graph, initial_state

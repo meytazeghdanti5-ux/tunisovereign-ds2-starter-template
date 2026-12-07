@@ -1,4 +1,8 @@
-"""Démo des trois cas du scénario. Écrit les traces dans agent/traces/demo_traces.json (pour M5)."""
+(
+    'Démo des trois cas du scénario. Écrit les traces dans agent/traces/demo_traces.json (pour M5).\n'
+    '\n'
+    'Contributrices : Mey Tazeghdanti, Fatma Wahabi Zahra, Donia Njeh, Emna Sassi et Sarra Rmadi.'
+)
 import json
 from pathlib import Path
 

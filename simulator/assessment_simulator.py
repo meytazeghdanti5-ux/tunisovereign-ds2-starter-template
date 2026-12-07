@@ -1,15 +1,19 @@
-"""
-Simulateur d'historique d'évaluations - TuniSkill-DID (Track 6).
-
-Génère des données synthétiques horodatées : taux d'échec et durée des
-évaluations par région tunisienne, avec des variations réalistes
-(heure, week-end, période universitaire) et des anomalies injectées
-et étiquetées. Tout est reproductible grâce à une graine (--seed).
-
-Usage :
-    python simulator/assessment_simulator.py
-    python simulator/assessment_simulator.py --anomaly-ratio 0.15 --seed 7
-"""
+(
+    '\n'
+    "Simulateur d'historique d'évaluations - TuniSkill-DID (Track 6).\n"
+    '\n'
+    "Génère des données synthétiques horodatées : taux d'échec et durée des\n"
+    'évaluations par région tunisienne, avec des variations réalistes\n'
+    '(heure, week-end, période universitaire) et des anomalies injectées\n'
+    'et étiquetées. Tout est reproductible grâce à une graine (--seed).\n'
+    '\n'
+    'Usage :\n'
+    '    python simulator/assessment_simulator.py\n'
+    '    python simulator/assessment_simulator.py --anomaly-ratio 0.15 --seed 7\n'
+    '\n'
+    '\n'
+    'Contributrices : Mey Tazeghdanti, Fatma Wahabi Zahra, Donia Njeh, Emna Sassi et Sarra Rmadi.'
+)
 import argparse
 from pathlib import Path
 

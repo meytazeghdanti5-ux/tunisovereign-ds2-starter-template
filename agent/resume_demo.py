@@ -1,4 +1,8 @@
-"""Reprise après redémarrage : commandes distinctes, même thread_id, même base PostgreSQL."""
+(
+    'Reprise après redémarrage : commandes distinctes, même thread_id, même base PostgreSQL.\n'
+    '\n'
+    'Contributrices : Mey Tazeghdanti, Fatma Wahabi Zahra, Donia Njeh, Emna Sassi et Sarra Rmadi.'
+)
 import sys
 
 from langgraph.types import Command
