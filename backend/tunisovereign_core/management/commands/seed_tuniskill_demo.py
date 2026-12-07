@@ -40,6 +40,9 @@ class Command(BaseCommand):
             reference="JOB-BI-001",
             defaults={"title": "Stage Business Intelligence"},
         )
+        if not offer.governorate:
+            offer.governorate = "Tunis"
+            offer.save(update_fields=["governorate"])
         offer.required_skills.add(*skills)
 
         self.stdout.write(self.style.SUCCESS("Offre JOB-BI-001 et comptes de démo prêts."))

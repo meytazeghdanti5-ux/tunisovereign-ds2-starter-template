@@ -205,13 +205,29 @@ with left:
         if missing:
             st.caption("Compétences à démontrer : " + ", ".join(missing))
 with right:
-    st.subheader("Offres de stage par gouvernorat (démo)")
+    st.subheader(
+        "Offres de stage par gouvernorat (API)"
+        if mode == "API réelle"
+        else "Offres de stage par gouvernorat (démo)"
+    )
     gov = pd.DataFrame({
         "gouvernorat": ["Tunis", "Sfax", "Gafsa", "Kasserine", "Sidi Bouzid", "Kairouan"],
         "lat": [36.81, 34.74, 34.43, 35.17, 35.04, 35.68],
         "lon": [10.18, 10.76, 8.78, 8.83, 9.49, 10.10],
         "offres": [14, 6, 3, 2, 2, 3],
     })
+    if mode == "API réelle":
+        locations = [offer.get("governorate") for offer in (offers or [])]
+        counts = pd.Series(locations, dtype="object").value_counts()
+        gov["offres"] = gov["gouvernorat"].map(counts).fillna(0).astype(int)
+        gov = gov[gov["offres"] > 0]
+
+        unmapped = len(locations) - int(gov["offres"].sum())
+        if not locations:
+            st.info("Aucune offre disponible pour la carte.")
+        elif unmapped:
+            st.caption(f"{unmapped} offre(s) sans gouvernorat affichable sur la carte.")
+
     fig = px.scatter_map(gov, lat="lat", lon="lon", size="offres", size_max=30,
                          hover_name="gouvernorat", text="gouvernorat", height=420,
                          color_discrete_sequence=["#d62728"], opacity=0.85,

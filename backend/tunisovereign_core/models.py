@@ -30,6 +30,7 @@ class Skill(models.Model):
 class InternshipOffer(models.Model):
     reference = models.CharField(max_length=30, unique=True)
     title = models.CharField(max_length=200)
+    governorate = models.CharField(max_length=60, blank=True, default="")
     required_skills = models.ManyToManyField(
         Skill,
         related_name="internship_offers",

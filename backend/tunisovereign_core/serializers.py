@@ -20,7 +20,7 @@ class InternshipOfferSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = InternshipOffer
-        fields = ("reference", "title", "required_skills")
+        fields = ("reference", "title", "required_skills", "governorate")
 
 
 class SkillReviewSerializer(serializers.ModelSerializer):
