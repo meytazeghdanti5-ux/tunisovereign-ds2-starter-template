@@ -80,6 +80,7 @@ tests_passed = 8 if case["thread_id"] == "demo-3" else 9
 st.title("TuniSkill-DID : audit des compétences et attestations vérifiables")
 st.caption("ISG Tunis - DS2 Track 6. Données fictives du scénario commun.")
 
+reference = None
 if mode == "API réelle":
     offers, err = api_get(backend, "/api/offers/")
     subs, err2 = api_get(backend, "/api/submissions/")
@@ -154,17 +155,55 @@ getattr(st, level)(f"Décision de l'agent : {label}")
 left, right = st.columns(2)
 with left:
     st.subheader("Écarts de compétences")
-    covered = {"python": 1, "sql": 1, "power_bi": 0}
-    validated = {"python": 0, "sql": 1 if case["decision"] == "issue" else 0, "power_bi": 0}
-    df = pd.DataFrame({
-        "compétence": REQUIRED,
-        "preuves relevées": [covered[s] for s in REQUIRED],
-        "validée par le mentor": [validated[s] for s in REQUIRED],
-    })
-    fig = px.bar(df, x="compétence", y=["preuves relevées", "validée par le mentor"],
-                 barmode="group", range_y=[0, 1.2])
-    st.plotly_chart(fig, use_container_width=True)
-    st.caption("Power BI reste à démontrer. Seule SQL est validée dans la démo.")
+    skills = []
+    covered = set()
+    approved = set()
+    missing = []
+
+    if mode == "Mode démo":
+        skills = REQUIRED
+        covered = {"python", "sql"}
+        approved = {"sql"} if case["decision"] == "issue" else set()
+        missing = ["power_bi"]
+        st.caption("Scénario de démonstration.")
+    elif reference is None:
+        st.info("Sélectionne une soumission réelle pour afficher ses compétences.")
+    else:
+        selected_submission = next(s for s in subs if s["reference"] == reference)
+        try:
+            gap = get_case(reference).get("gap_report")
+        except CaseNotFoundError:
+            gap = None
+
+        if not gap:
+            st.info("Le rapport de compétences n’est pas encore disponible pour cette soumission.")
+        else:
+            covered = set(gap.get("covered") or [])
+            missing = gap.get("missing") or []
+            approved = {
+                review["skill"]
+                for review in selected_submission["skill_reviews"]
+                if review["decision"] == "APPROVED"
+            }
+            skills = sorted(covered | set(missing) | approved)
+            st.caption(f"Soumission {reference}")
+
+    if skills:
+        df = pd.DataFrame({
+            "compétence": skills,
+            "preuves relevées": [int(skill in covered) for skill in skills],
+            "validée par le mentor": [int(skill in approved) for skill in skills],
+        })
+        fig = px.bar(
+            df,
+            x="compétence",
+            y=["preuves relevées", "validée par le mentor"],
+            barmode="group",
+            range_y=[0, 1.2],
+        )
+        st.plotly_chart(fig, use_container_width=True)
+        if missing:
+            st.caption("Compétences à démontrer : " + ", ".join(missing))
 with right:
     st.subheader("Offres de stage par gouvernorat (démo)")
     gov = pd.DataFrame({
