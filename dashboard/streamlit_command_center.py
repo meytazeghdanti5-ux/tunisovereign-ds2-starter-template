@@ -9,6 +9,11 @@ import plotly.express as px
 import plotly.graph_objects as go
 import requests
 import streamlit as st
+from agent.llm import LLMClient
+from agent.service import CaseNotFoundError, get_case
+from agent.speech import ALLOWED_EXTENSIONS, MAX_AUDIO_BYTES, SpeechClient
+from agent.student_request import handle_student_request
+
 
 from contracts.vc_credentials import (
     credential_hash,
@@ -94,6 +99,45 @@ if mode == "API réelle":
                 "créée le": s["created_at"],
                 "validations": ", ".join(r.get("skill", "?") for r in s["skill_reviews"]) or "aucune"}
                 for s in subs]), use_container_width=True)
+            if backend.rstrip("/") == DEFAULT_BACKEND.rstrip("/"):
+                st.subheader("Question en darja")
+                reference = st.selectbox(
+                    "Soumission concernée",
+                    [submission["reference"] for submission in subs],
+                )
+                audio = st.file_uploader(
+                    "Charger une question audio (10 Mo maximum)",
+                    type=sorted(ALLOWED_EXTENSIONS),
+                )
+
+                if st.button("Transcrire et répondre", disabled=audio is None):
+                    if audio.size > MAX_AUDIO_BYTES:
+                        st.error("Le fichier dépasse 10 Mo.")
+                    else:
+                        try:
+                            student_case = get_case(reference)
+                            if not student_case.get("gap_report"):
+                                st.info("L’évaluation de ce dossier doit d’abord être terminée.")
+                            else:
+                                with st.spinner("Transcription en cours…"):
+                                    result = handle_student_request(
+                                        LLMClient(provider="none"),
+                                        SpeechClient(provider="local"),
+                                        student_case,
+                                        audio=audio.getvalue(),
+                                        filename=audio.name,
+                                    )
+                                if result["transcript"]:
+                                    st.markdown("**Transcription**")
+                                    st.text(result["transcript"])
+                                else:
+                                    st.warning("La transcription a échoué. Essaie un autre enregistrement.")
+                                st.markdown("**Réponse en darja**")
+                                st.text(result["answer"])
+                        except CaseNotFoundError:
+                            st.info("L’agent n’a pas encore de dossier pour cette soumission.")
+                        except ValueError as error:
+                            st.error(str(error))
         else:
             st.info("Aucune soumission pour ce compte.")
 
