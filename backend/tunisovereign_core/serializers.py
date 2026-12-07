@@ -1,3 +1,5 @@
+"""Contributrices : Mey Tazeghdanti, Fatma Wahabi Zahra, Donia Njeh, Emna Sassi et Sarra Rmadi."""
+
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework import serializers
 from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PrivateKey

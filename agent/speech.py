@@ -1,5 +1,9 @@
-"""Transcription audio : locale (faster-whisper, sans clé) ou via l'API Whisper de Groq.
-Meilleur effort : la darja n'est pas une langue officielle du modèle (on demande l'arabe)."""
+(
+    "Transcription audio : locale (faster-whisper, sans clé) ou via l'API Whisper de Groq.\n"
+    "Meilleur effort : la darja n'est pas une langue officielle du modèle (on demande l'arabe).\n"
+    '\n'
+    'Contributrices : Mey Tazeghdanti, Fatma Wahabi Zahra, Donia Njeh, Emna Sassi et Sarra Rmadi.'
+)
 import io
 import os
 from typing import Callable

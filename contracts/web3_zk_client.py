@@ -1,14 +1,18 @@
-"""
-Client Web3 du registre TuniSovereignLedger (Track 6 - ancrage des attestations).
-
-Principe : seule l'empreinte SHA-256 de la VC (et son identifiant, ex. VC-001) est ancree.
-Aucune transaction n'est simulee : si la chaine est injoignable, on le dit.
-
-Chaine :
-  - Anvil / reseau reel : variable WEB3_RPC_URL (defaut http://localhost:8545)
-  - Adresse du contrat   : variable LEDGER_ADDRESS (affichee par `python -m contracts.web3_zk_client deploy`)
-  - Option de test sans Anvil : get_web3(in_memory=True) (necessite le paquet web3[tester])
-"""
+(
+    '\n'
+    'Client Web3 du registre TuniSovereignLedger (Track 6 - ancrage des attestations).\n'
+    '\n'
+    "Principe : seule l'empreinte SHA-256 de la VC (et son identifiant, ex. VC-001) est ancree.\n"
+    "Aucune transaction n'est simulee : si la chaine est injoignable, on le dit.\n"
+    '\n'
+    'Chaine :\n'
+    '  - Anvil / reseau reel : variable WEB3_RPC_URL (defaut http://localhost:8545)\n'
+    '  - Adresse du contrat   : variable LEDGER_ADDRESS (affichee par `python -m contracts.web3_zk_client deploy`)\n'
+    '  - Option de test sans Anvil : get_web3(in_memory=True) (necessite le paquet web3[tester])\n'
+    '\n'
+    '\n'
+    'Contributrices : Mey Tazeghdanti, Fatma Wahabi Zahra, Donia Njeh, Emna Sassi et Sarra Rmadi.'
+)
 import os
 from pathlib import Path
 

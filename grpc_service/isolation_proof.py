@@ -1,7 +1,11 @@
-"""
-Preuve de l'isolement : exécute un dépôt HOSTILE et vérifie 5 garanties.
-Usage :  python grpc_service/isolation_proof.py
-"""
+(
+    '\n'
+    "Preuve de l'isolement : exécute un dépôt HOSTILE et vérifie 5 garanties.\n"
+    'Usage :  python grpc_service/isolation_proof.py\n'
+    '\n'
+    '\n'
+    'Contributrices : Mey Tazeghdanti, Fatma Wahabi Zahra, Donia Njeh, Emna Sassi et Sarra Rmadi.'
+)
 import os
 import sys
 import tempfile

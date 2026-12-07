@@ -1,4 +1,8 @@
-"""État partagé du graphe LangGraph et règle d'émission (contrôlée par le code, pas par le LLM)."""
+(
+    "État partagé du graphe LangGraph et règle d'émission (contrôlée par le code, pas par le LLM).\n"
+    '\n'
+    'Contributrices : Mey Tazeghdanti, Fatma Wahabi Zahra, Donia Njeh, Emna Sassi et Sarra Rmadi.'
+)
 import operator
 from typing import Annotated, TypedDict
 

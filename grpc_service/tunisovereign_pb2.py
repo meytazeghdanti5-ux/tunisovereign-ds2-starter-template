@@ -3,7 +3,11 @@
 # NO CHECKED-IN PROTOBUF GENCODE
 # source: tunisovereign.proto
 # Protobuf Python Version: 7.35.1
-"""Generated protocol buffer code."""
+(
+    'Generated protocol buffer code.\n'
+    '\n'
+    'Contributrices : Mey Tazeghdanti, Fatma Wahabi Zahra, Donia Njeh, Emna Sassi et Sarra Rmadi.'
+)
 from google.protobuf import descriptor as _descriptor
 from google.protobuf import descriptor_pool as _descriptor_pool
 from google.protobuf import runtime_version as _runtime_version

@@ -1,12 +1,16 @@
-"""
-Constats de sécurité d'un dépôt Python via Bandit.
-Renvoie des constats {rule_id, severity, message, line}.
-Severity : LOW, MEDIUM ou HIGH (seul HIGH est grave).
-
-Toute situation où l'analyse n'a pas réellement eu lieu (Bandit absent, sortie
-vide ou illisible, fichiers non analysés) lève une RuntimeError : le service
-répond alors par une erreur, jamais par « 0 constat » trompeur.
-"""
+(
+    '\n'
+    "Constats de sécurité d'un dépôt Python via Bandit.\n"
+    'Renvoie des constats {rule_id, severity, message, line}.\n'
+    'Severity : LOW, MEDIUM ou HIGH (seul HIGH est grave).\n'
+    '\n'
+    "Toute situation où l'analyse n'a pas réellement eu lieu (Bandit absent, sortie\n"
+    'vide ou illisible, fichiers non analysés) lève une RuntimeError : le service\n'
+    'répond alors par une erreur, jamais par « 0 constat » trompeur.\n'
+    '\n'
+    '\n'
+    'Contributrices : Mey Tazeghdanti, Fatma Wahabi Zahra, Donia Njeh, Emna Sassi et Sarra Rmadi.'
+)
 import json
 import subprocess
 import sys

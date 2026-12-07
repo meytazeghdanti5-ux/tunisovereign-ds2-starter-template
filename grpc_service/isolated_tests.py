@@ -1,16 +1,20 @@
-"""
-Exécution isolée des tests d'évaluation.
-
-Mesures d'isolement :
-  1. processus séparé, lancé avec `python -I` (variables d'environnement et
-     répertoire utilisateur ignorés) ;
-  2. copie temporaire du code (le dépôt approuvé n'est jamais modifié) et
-     suppression du dossier temporaire à la fin ;
-  3. environnement vidé : aucun secret du serveur n'est transmis ;
-  4. délai maximum strict : le processus est tué au-delà ;
-  5. réseau bloqué par un garde-fou logiciel + limites CPU/fichier (Linux).
-La barrière réseau réelle est assurée par le conteneur (réseau désactivé).
-"""
+(
+    '\n'
+    "Exécution isolée des tests d'évaluation.\n"
+    '\n'
+    "Mesures d'isolement :\n"
+    "  1. processus séparé, lancé avec `python -I` (variables d'environnement et\n"
+    '     répertoire utilisateur ignorés) ;\n'
+    "  2. copie temporaire du code (le dépôt approuvé n'est jamais modifié) et\n"
+    '     suppression du dossier temporaire à la fin ;\n'
+    "  3. environnement vidé : aucun secret du serveur n'est transmis ;\n"
+    '  4. délai maximum strict : le processus est tué au-delà ;\n'
+    '  5. réseau bloqué par un garde-fou logiciel + limites CPU/fichier (Linux).\n'
+    'La barrière réseau réelle est assurée par le conteneur (réseau désactivé).\n'
+    '\n'
+    '\n'
+    'Contributrices : Mey Tazeghdanti, Fatma Wahabi Zahra, Donia Njeh, Emna Sassi et Sarra Rmadi.'
+)
 import json
 import os
 import shutil

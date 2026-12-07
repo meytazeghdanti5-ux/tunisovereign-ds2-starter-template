@@ -1,13 +1,17 @@
-"""
-Track 6 - TuniSkill-DID : emission et verification d'une attestation (Verifiable Credential).
-
-- DID : did:key avec une cle Ed25519 (aucun serveur a heberger)
-- VC  : JSON au modele W3C VC 1.1, signee en Ed25519 sur le JSON canonique
-- Empreinte : SHA-256 du JSON canonique de la VC complete (c'est elle qui sera ancree sur Anvil)
-
-Simplification assumee : la signature porte sur un JSON canonique (cles triees, sans espaces),
-pas sur la canonicalisation JSON-LD complete (URDNA2015) du standard.
-"""
+(
+    '\n'
+    "Track 6 - TuniSkill-DID : emission et verification d'une attestation (Verifiable Credential).\n"
+    '\n'
+    '- DID : did:key avec une cle Ed25519 (aucun serveur a heberger)\n'
+    '- VC  : JSON au modele W3C VC 1.1, signee en Ed25519 sur le JSON canonique\n'
+    "- Empreinte : SHA-256 du JSON canonique de la VC complete (c'est elle qui sera ancree sur Anvil)\n"
+    '\n'
+    'Simplification assumee : la signature porte sur un JSON canonique (cles triees, sans espaces),\n'
+    'pas sur la canonicalisation JSON-LD complete (URDNA2015) du standard.\n'
+    '\n'
+    '\n'
+    'Contributrices : Mey Tazeghdanti, Fatma Wahabi Zahra, Donia Njeh, Emna Sassi et Sarra Rmadi.'
+)
 import base64
 import hashlib
 import json

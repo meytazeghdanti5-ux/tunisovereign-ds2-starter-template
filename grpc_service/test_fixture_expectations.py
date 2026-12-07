@@ -1,16 +1,20 @@
-"""
-Résultat attendu des dépôts de démonstration, versionné dans
-fixtures/expected_audits.json.
-
-Le test relance l'analyse AST et Bandit (les fonctions réellement utilisées par
-le serveur) sur chaque dépôt et la compare au fichier attendu. Si on modifie
-une fixture sans mettre à jour le fichier attendu, le test échoue.
-
-On compare rule_id, severity et ligne, pas le texte du message : le libellé
-des messages de Bandit change d'une version à l'autre.
-
-Usage :  python grpc_service/test_fixture_expectations.py -v
-"""
+(
+    '\n'
+    'Résultat attendu des dépôts de démonstration, versionné dans\n'
+    'fixtures/expected_audits.json.\n'
+    '\n'
+    "Le test relance l'analyse AST et Bandit (les fonctions réellement utilisées par\n"
+    'le serveur) sur chaque dépôt et la compare au fichier attendu. Si on modifie\n'
+    'une fixture sans mettre à jour le fichier attendu, le test échoue.\n'
+    '\n'
+    'On compare rule_id, severity et ligne, pas le texte du message : le libellé\n'
+    "des messages de Bandit change d'une version à l'autre.\n"
+    '\n'
+    'Usage :  python grpc_service/test_fixture_expectations.py -v\n'
+    '\n'
+    '\n'
+    'Contributrices : Mey Tazeghdanti, Fatma Wahabi Zahra, Donia Njeh, Emna Sassi et Sarra Rmadi.'
+)
 import json
 import sys
 import unittest

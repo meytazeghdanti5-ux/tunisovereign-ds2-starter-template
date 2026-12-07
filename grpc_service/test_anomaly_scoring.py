@@ -1,7 +1,11 @@
-"""
-Tests du détecteur d'anomalies du flux.
-Usage :  python grpc_service/test_anomaly_scoring.py -v
-"""
+(
+    '\n'
+    "Tests du détecteur d'anomalies du flux.\n"
+    'Usage :  python grpc_service/test_anomaly_scoring.py -v\n'
+    '\n'
+    '\n'
+    'Contributrices : Mey Tazeghdanti, Fatma Wahabi Zahra, Donia Njeh, Emna Sassi et Sarra Rmadi.'
+)
 import sys
 import unittest
 from pathlib import Path

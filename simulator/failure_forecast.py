@@ -1,15 +1,19 @@
-"""
-Prévision glissante du taux d'échec par région.
-
-Pour chaque point, on prévoit le taux d'échec suivant à partir de la médiane
-des `window` dernières valeurs de la même région (la médiane résiste aux
-anomalies ponctuelles). On compare à deux références simples et on mesure
-l'erreur moyenne absolue (MAE) sur le jeu de test.
-
-Usage :
-    python simulator/failure_forecast.py
-    python simulator/failure_forecast.py --window 12
-"""
+(
+    '\n'
+    "Prévision glissante du taux d'échec par région.\n"
+    '\n'
+    "Pour chaque point, on prévoit le taux d'échec suivant à partir de la médiane\n"
+    'des `window` dernières valeurs de la même région (la médiane résiste aux\n'
+    'anomalies ponctuelles). On compare à deux références simples et on mesure\n'
+    "l'erreur moyenne absolue (MAE) sur le jeu de test.\n"
+    '\n'
+    'Usage :\n'
+    '    python simulator/failure_forecast.py\n'
+    '    python simulator/failure_forecast.py --window 12\n'
+    '\n'
+    '\n'
+    'Contributrices : Mey Tazeghdanti, Fatma Wahabi Zahra, Donia Njeh, Emna Sassi et Sarra Rmadi.'
+)
 import argparse
 from pathlib import Path
 

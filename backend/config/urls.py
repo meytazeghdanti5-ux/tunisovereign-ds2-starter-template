@@ -1,19 +1,23 @@
-"""
-URL configuration for config project.
-
-The `urlpatterns` list routes URLs to views. For more information please see:
-    https://docs.djangoproject.com/en/6.1/topics/http/urls/
-Examples:
-Function views
-    1. Add an import:  from my_app import views
-    2. Add a URL to urlpatterns:  path('', views.home, name='home')
-Class-based views
-    1. Add an import:  from other_app.views import Home
-    2. Add a URL to urlpatterns:  path('', Home.as_view(), name='home')
-Including another URLconf
-    1. Import the include() function: from django.urls import include, path
-    2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))
-"""
+(
+    '\n'
+    'URL configuration for config project.\n'
+    '\n'
+    'The `urlpatterns` list routes URLs to views. For more information please see:\n'
+    '    https://docs.djangoproject.com/en/6.1/topics/http/urls/\n'
+    'Examples:\n'
+    'Function views\n'
+    '    1. Add an import:  from my_app import views\n'
+    "    2. Add a URL to urlpatterns:  path('', views.home, name='home')\n"
+    'Class-based views\n'
+    '    1. Add an import:  from other_app.views import Home\n'
+    "    2. Add a URL to urlpatterns:  path('', Home.as_view(), name='home')\n"
+    'Including another URLconf\n'
+    '    1. Import the include() function: from django.urls import include, path\n'
+    "    2. Add a URL to urlpatterns:  path('blog/', include('blog.urls'))\n"
+    '\n'
+    '\n'
+    'Contributrices : Mey Tazeghdanti, Fatma Wahabi Zahra, Donia Njeh, Emna Sassi et Sarra Rmadi.'
+)
 from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
 from tunisovereign_core.api_rest import (
     InternshipOfferListView,

@@ -1,26 +1,30 @@
-"""
-Client de flux : envoie l'historique simulé au service gRPC et recueille les
-anomalies détectées, ainsi que la prévision glissante du taux d'échec.
-
-Pour chaque ligne de l'historique (une région à un instant), le client envoie
-3 événements (failure_rate, duration_s, submissions) au flux gRPC
-StreamAssessmentEvents. Le serveur répond par un accusé : `anomaly_triggered`
-dit si le modèle IsolationForest juge l'échantillon anormal. Le contrat gRPC
-ne renvoie qu'un accusé par flux, d'où un flux court par échantillon pour
-connaître le verdict de chaque région.
-
-Sorties :
-  - data/ml_outputs.csv   : tableau complet (non versionné) ;
-  - data/ml_outputs.json  : même contenu pour le dashboard (non versionné par défaut).
-Le fichier versionné lu par le dashboard est généré volontairement avec :
-    python simulator/stream_client.py --json-out fixtures/ml_outputs.json
-
-Usage :
-    python simulator/stream_client.py --limit 200          # essai rapide
-    python simulator/stream_client.py                      # historique de test complet
-    python simulator/stream_client.py --delay 0.05         # défilement visible (vidéo)
-    python simulator/stream_client.py --json-out fixtures/ml_outputs.json   # fichier du dashboard
-"""
+(
+    '\n'
+    "Client de flux : envoie l'historique simulé au service gRPC et recueille les\n"
+    "anomalies détectées, ainsi que la prévision glissante du taux d'échec.\n"
+    '\n'
+    "Pour chaque ligne de l'historique (une région à un instant), le client envoie\n"
+    '3 événements (failure_rate, duration_s, submissions) au flux gRPC\n'
+    'StreamAssessmentEvents. Le serveur répond par un accusé : `anomaly_triggered`\n'
+    "dit si le modèle IsolationForest juge l'échantillon anormal. Le contrat gRPC\n"
+    "ne renvoie qu'un accusé par flux, d'où un flux court par échantillon pour\n"
+    'connaître le verdict de chaque région.\n'
+    '\n'
+    'Sorties :\n'
+    '  - data/ml_outputs.csv   : tableau complet (non versionné) ;\n'
+    '  - data/ml_outputs.json  : même contenu pour le dashboard (non versionné par défaut).\n'
+    'Le fichier versionné lu par le dashboard est généré volontairement avec :\n'
+    '    python simulator/stream_client.py --json-out fixtures/ml_outputs.json\n'
+    '\n'
+    'Usage :\n'
+    '    python simulator/stream_client.py --limit 200          # essai rapide\n'
+    '    python simulator/stream_client.py                      # historique de test complet\n'
+    '    python simulator/stream_client.py --delay 0.05         # défilement visible (vidéo)\n'
+    '    python simulator/stream_client.py --json-out fixtures/ml_outputs.json   # fichier du dashboard\n'
+    '\n'
+    '\n'
+    'Contributrices : Mey Tazeghdanti, Fatma Wahabi Zahra, Donia Njeh, Emna Sassi et Sarra Rmadi.'
+)
 import argparse
 import json
 import sys

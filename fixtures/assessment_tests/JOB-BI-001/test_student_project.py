@@ -1,10 +1,14 @@
-"""
-Tests d'évaluation de l'offre JOB-BI-001.
-Ces tests appartiennent à l'évaluateur, pas à l'étudiante : ils sont copiés à
-côté de son code au moment de l'exécution isolée.
-L'import du code de l'étudiante se fait dans chaque test, pour que le total
-reste de 10 même si son code plante à l'import.
-"""
+(
+    '\n'
+    "Tests d'évaluation de l'offre JOB-BI-001.\n"
+    "Ces tests appartiennent à l'évaluateur, pas à l'étudiante : ils sont copiés à\n"
+    "côté de son code au moment de l'exécution isolée.\n"
+    "L'import du code de l'étudiante se fait dans chaque test, pour que le total\n"
+    "reste de 10 même si son code plante à l'import.\n"
+    '\n'
+    '\n'
+    'Contributrices : Mey Tazeghdanti, Fatma Wahabi Zahra, Donia Njeh, Emna Sassi et Sarra Rmadi.'
+)
 import importlib
 import os
 import sqlite3

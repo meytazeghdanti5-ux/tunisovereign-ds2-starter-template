@@ -1,4 +1,8 @@
-"""Serveur FastMCP Track 6 : exigences des offres (resource) et rapprochement des preuves (tool)."""
+(
+    'Serveur FastMCP Track 6 : exigences des offres (resource) et rapprochement des preuves (tool).\n'
+    '\n'
+    'Contributrices : Mey Tazeghdanti, Fatma Wahabi Zahra, Donia Njeh, Emna Sassi et Sarra Rmadi.'
+)
 import json
 
 from mcp.server.fastmcp import FastMCP

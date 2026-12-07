@@ -1,4 +1,8 @@
-"""Les trois skills du Track 6. Les dépendances externes sont injectées (fictives par défaut)."""
+(
+    'Les trois skills du Track 6. Les dépendances externes sont injectées (fictives par défaut).\n'
+    '\n'
+    'Contributrices : Mey Tazeghdanti, Fatma Wahabi Zahra, Donia Njeh, Emna Sassi et Sarra Rmadi.'
+)
 from typing import Callable
 
 from agent.mcp_client import match_via_mcp

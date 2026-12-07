@@ -1,8 +1,12 @@
-"""
-Processus enfant : exécute les tests d'évaluation sur le code de l'étudiante.
-Lancé UNIQUEMENT par isolated_tests.py, dans un dossier temporaire.
-Écrit une ligne  RESULT:{json}  sur la sortie standard.
-"""
+(
+    '\n'
+    "Processus enfant : exécute les tests d'évaluation sur le code de l'étudiante.\n"
+    'Lancé UNIQUEMENT par isolated_tests.py, dans un dossier temporaire.\n'
+    'Écrit une ligne  RESULT:{json}  sur la sortie standard.\n'
+    '\n'
+    '\n'
+    'Contributrices : Mey Tazeghdanti, Fatma Wahabi Zahra, Donia Njeh, Emna Sassi et Sarra Rmadi.'
+)
 import io
 import json
 import socket

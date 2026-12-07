@@ -1,8 +1,12 @@
-"""
-Analyse statique AST d'un fichier Python d'étudiante.
-Renvoie les fonctions (avec complexité cyclomatique), les requêtes SQL
-détectées et les compétences pour lesquelles il y a des preuves.
-"""
+(
+    '\n'
+    "Analyse statique AST d'un fichier Python d'étudiante.\n"
+    'Renvoie les fonctions (avec complexité cyclomatique), les requêtes SQL\n'
+    'détectées et les compétences pour lesquelles il y a des preuves.\n'
+    '\n'
+    '\n'
+    'Contributrices : Mey Tazeghdanti, Fatma Wahabi Zahra, Donia Njeh, Emna Sassi et Sarra Rmadi.'
+)
 import ast
 import json
 import re

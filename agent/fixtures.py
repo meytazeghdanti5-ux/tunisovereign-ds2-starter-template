@@ -1,4 +1,8 @@
-"""Données fictives du scénario commun Track 6 (STU-001 / SUB-001 / JOB-BI-001)."""
+(
+    'Données fictives du scénario commun Track 6 (STU-001 / SUB-001 / JOB-BI-001).\n'
+    '\n'
+    'Contributrices : Mey Tazeghdanti, Fatma Wahabi Zahra, Donia Njeh, Emna Sassi et Sarra Rmadi.'
+)
 
 JOB = {
     "job_id": "JOB-BI-001",

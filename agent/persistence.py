@@ -1,4 +1,8 @@
-"""Checkpoints LangGraph dans PostgreSQL : le dossier survit à un redémarrage."""
+(
+    'Checkpoints LangGraph dans PostgreSQL : le dossier survit à un redémarrage.\n'
+    '\n'
+    'Contributrices : Mey Tazeghdanti, Fatma Wahabi Zahra, Donia Njeh, Emna Sassi et Sarra Rmadi.'
+)
 import os
 from contextlib import contextmanager
 from urllib.parse import quote_plus

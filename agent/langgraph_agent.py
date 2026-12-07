@@ -1,4 +1,8 @@
-"""Graphe LangGraph Track 6 : audit -> comparaison -> question -> pause mentor -> décision."""
+(
+    'Graphe LangGraph Track 6 : audit -> comparaison -> question -> pause mentor -> décision.\n'
+    '\n'
+    'Contributrices : Mey Tazeghdanti, Fatma Wahabi Zahra, Donia Njeh, Emna Sassi et Sarra Rmadi.'
+)
 from datetime import datetime, timezone
 
 from langgraph.checkpoint.memory import MemorySaver
