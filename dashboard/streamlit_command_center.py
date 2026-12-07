@@ -185,23 +185,45 @@ with right:
     st.plotly_chart(fig, use_container_width=True)
 
 # ---------- 4. Anomalies et prévision ----------
-st.subheader("Taux d'échec : anomalies et prévision glissante")
-st.caption("Série synthétique reproductible (graine 42), en attendant les sorties ML de M2.")
-rng = np.random.default_rng(42)
-days = pd.date_range("2026-10-01", periods=60)
-rate = np.clip(0.12 + 0.03 * np.sin(np.arange(60) / 7) + rng.normal(0, 0.015, 60), 0, 1)
-anomaly_idx = [18, 41, 52]
-rate[anomaly_idx] += 0.18
-series = pd.Series(rate, index=days)
-forecast = series.rolling(7).mean().shift(1)  # n'utilise que le passé
-fig = go.Figure()
-fig.add_scatter(x=days, y=series, name="taux d'échec réel")
-fig.add_scatter(x=days, y=forecast, name="prévision (moyenne glissante 7 j)")
-fig.add_scatter(x=days[anomaly_idx], y=series.iloc[anomaly_idx], mode="markers",
-                name="anomalies", marker=dict(size=11, color="red"))
-st.plotly_chart(fig, use_container_width=True)
-mae = float((series - forecast).abs().dropna().mean())
-st.caption(f"Erreur absolue moyenne de la prévision : {mae:.3f}")
+st.subheader("Taux d’échec, anomalies et prévision")
+
+ml_path = Path(__file__).resolve().parents[1] / "fixtures" / "ml_outputs.json"
+if ml_path.is_file():
+    ml_output = json.loads(ml_path.read_text(encoding="utf-8"))
+    points = pd.DataFrame(ml_output["points"])
+    points["date"] = pd.to_datetime(points["date"])
+    metrics = ml_output["metrics"]
+
+    region = st.selectbox("Région", sorted(points["region"].unique()))
+    regional_points = points.loc[points["region"] == region].sort_values("date")
+    anomalies = regional_points.loc[regional_points["anomaly"]]
+
+    st.caption("Résultats du modèle M2 sur des données de test synthétiques.")
+
+    fig = go.Figure()
+    fig.add_scatter(
+        x=regional_points["date"], y=regional_points["value"],
+        mode="lines", name="Taux d’échec observé",
+    )
+    fig.add_scatter(
+        x=regional_points["date"], y=regional_points["forecast"],
+        mode="lines", name="Prévision par médiane glissante",
+    )
+    fig.add_scatter(
+        x=anomalies["date"], y=anomalies["value"],
+        mode="markers", name="Anomalies détectées",
+        marker=dict(size=9, color="red"),
+    )
+    fig.update_yaxes(title_text="Taux d’échec", tickformat=".0%")
+    st.plotly_chart(fig, use_container_width=True)
+
+    st.caption(
+        f"Sur le jeu de test complet : F1 = {metrics['f1']:.3f} "
+        f"et erreur absolue moyenne sur les points normaux = "
+        f"{metrics['mae_normal']:.4f}."
+    )
+else:
+    st.warning("Le fichier des résultats ML n’est pas disponible.")
 
 # ---------- 5. Console darja et traces ----------
 st.subheader("Traces de l'agent")
