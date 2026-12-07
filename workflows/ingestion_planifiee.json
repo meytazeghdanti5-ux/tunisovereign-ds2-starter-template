@@ -1,5 +1,5 @@
 {
-  "name": "Ingestion ouverte planifiée",
+  "name": "Ingestion ouverte planifiée - JWT automatique",
   "nodes": [
     {
       "parameters": {
@@ -21,6 +21,26 @@
       "name": "Schedule Trigger"
     },
     {
+      "id": "b016807c-539f-4cb4-af55-066453c3603a",
+      "name": "Connexion Django",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.5,
+      "position": [
+        64,
+        -16
+      ],
+      "parameters": {
+        "method": "POST",
+        "url": "http://backend:8000/api/token/",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpCustomAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{}",
+        "options": {}
+      }
+    },
+    {
       "parameters": {
         "url": "https://api.worldbank.org/v2/country/TN/indicator/SL.UEM.1524.ZS?format=json&per_page=5",
         "options": {}
@@ -28,7 +48,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        64,
+        288,
         -16
       ],
       "id": "a913b949-3a78-473d-8c6a-8e7772e88311",
@@ -36,12 +56,12 @@
     },
     {
       "parameters": {
-        "jsCode": "return $input.all()\n  .map(i => i.json)\n  .filter(r => r.value !== null && r.value !== undefined)\n  .map(r => ({ json: {\n    source: \"worldbank\",\n    indicator: r.indicator.value,\n    country: r.country.value,\n    year: r.date,\n    value: r.value\n  }}));"
+        "jsCode": "return $input.all()\n  .flatMap(({ json }) => Array.isArray(json) ? json : [json])\n  .filter(row => row?.indicator && row?.country && row.value != null)\n  .map(row => ({\n    json: {\n      source: \"worldbank\",\n      indicator: row.indicator.value,\n      country: row.country.value,\n      year: row.date,\n      value: row.value,\n    },\n  }));"
       },
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        288,
+        512,
         -16
       ],
       "id": "adf8011f-6f9c-44d4-83b3-709d01818b48",
@@ -50,27 +70,38 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "http://backend:8000/api/offers/",
-        "options": {}
+        "url": "http://backend:8000/api/market-data/",
+        "authentication": "none",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json) }}",
+        "options": {},
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "={{ 'Bearer ' + $('Connexion Django').first().json.access }}"
+            }
+          ]
+        }
       },
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.5,
       "position": [
-        512,
+        736,
         -16
       ],
       "id": "fc76bf8f-2707-45c9-af20-ed618631d2d8",
-      "name": "HTTP Request1",
-      "onError": "continueRegularOutput"
+      "name": "HTTP Request1"
     }
   ],
-  "pinData": {},
   "connections": {
     "Schedule Trigger": {
       "main": [
         [
           {
-            "node": "HTTP Request",
+            "node": "Connexion Django",
             "type": "main",
             "index": 0
           }
@@ -98,18 +129,26 @@
           }
         ]
       ]
+    },
+    "Connexion Django": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
     }
   },
-  "active": false,
   "settings": {
     "executionOrder": "v1",
-    "binaryMode": "separate"
+    "binaryMode": "separate",
+    "saveDataErrorExecution": "none",
+    "saveDataSuccessExecution": "none",
+    "saveManualExecutions": false,
+    "saveExecutionProgress": false
   },
-  "versionId": "4e5e188d-e474-4963-88ef-bb9c0764b087",
-  "meta": {
-    "instanceId": "eebddd52b25262576b60e7b10d76258fab6c2cca057361668b5760cff56f4292"
-  },
-  "nodeGroups": [],
-  "id": "Z4Uz1wMVrUr8qBhK",
-  "tags": []
+  "active": false
 }
