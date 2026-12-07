@@ -295,3 +295,79 @@ Your archive must include:
 3. A 5–10 minute end-to-end demonstration video (`.mp4`).
 
 **Author & Coordinator:** Chaouki Bayoudhi — Higher Institute of Management of Tunis (ISG Tunis), University of Tunis.
+
+
+## Lancer la démo TuniSkill-DID — Track 6
+
+Les commandes ci-dessous s’exécutent dans PowerShell, à la racine du dépôt, avec Docker Desktop démarré. Pour une nouvelle installation, créer `.env` à partir de `.env.example` et renseigner les valeurs locales. Garder `.env` hors du dépôt.
+
+### Démarrer la plateforme et déployer le contrat
+
+```powershell
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+
+docker compose up -d --wait db redis anvil-blockchain
+
+docker compose run --rm --no-deps --build backend python -m contracts.web3_zk_client deploy
+```
+
+Recopier l’adresse du contrat affichée par le déploiement dans `LEDGER_ADDRESS` dans `.env`, puis démarrer les services applicatifs sur le même projet Compose.
+
+```powershell
+docker compose up -d --build grpc backend dashboard n8n-boundary
+docker compose ps
+```
+
+- Django : `http://localhost:8000`
+- Dashboard : `http://localhost:8501`
+- n8n : `http://localhost:5678`
+- Anvil : `http://localhost:8545`
+
+### Configurer l’ingestion n8n
+
+Dans n8n, ouvrir le workflow d’ingestion provenant de `workflows/ingestion_planifiee.json`. Dans le nœud **Connexion Django**, associer un identifiant **Custom Auth** avec ce corps JSON, en remplaçant le mot de passe par la valeur locale de `DEMO_PASSWORD`.
+
+```json
+{
+  "body": {
+    "username": "demo_university_admin",
+    "password": "MOT_DE_PASSE_DE_DEMO_LOCAL"
+  }
+}
+```
+
+Exécuter le workflow une fois et vérifier la réponse du dernier nœud HTTP. Le scénario de test enregistre cinq observations de la Banque mondiale. Publier le workflow pour activer l’horaire configuré. Le workflow d’alerte se trouve dans `workflows/alerte_webhook.json` et nécessite sa propre configuration avant activation.
+
+### Montrer les événements SSE
+
+Le dashboard standard sert au parcours étudiant. Pour afficher le flux SSE avec le compte administrateur, lancer un aperçu séparé sur `http://127.0.0.1:8508`.
+
+```powershell
+$previousDemoPassword = $env:DEMO_PASSWORD
+try {
+    $env:DEMO_PASSWORD = (docker compose exec -T backend printenv DEMO_PASSWORD | Out-String).Trim()
+    if (-not $env:DEMO_PASSWORD) { throw "DEMO_PASSWORD introuvable." }
+    docker compose run --rm -d --no-deps `
+        -p 127.0.0.1:8508:8501 `
+        -e DASHBOARD_USER=demo_university_admin -e DEMO_PASSWORD dashboard
+}
+finally {
+    $env:DEMO_PASSWORD = $previousDemoPassword
+}
+```
+
+Sélectionner **API réelle** dans l’aperçu. Laisser le panneau **Flux d’événements en direct** ouvert et créer une soumission avec le compte étudiant. La nouvelle référence doit apparaître sans recharger la page.
+
+### Reproduire le test LLM local
+
+L’appel LLM a été testé avec `llama3.2:1b` dans un conteneur Ollama nommé `tuniskill-ollama`, relié au même réseau Docker que le backend. Une fois ce modèle disponible, lancer :
+
+```powershell
+docker compose exec -T `
+    -e LLM_PROVIDER=ollama `
+    -e OLLAMA_URL=http://tuniskill-ollama:11434 `
+    -e OLLAMA_MODEL=llama3.2:1b `
+    backend python -m agent.voice_demo texte "Chnowa mazelt lezmeni nraja3 ?"
+```
+
+`source : llm` confirme que la réponse a été générée par le modèle. Ce test porte sur une question écrite. La transcription audio locale a été vérifiée séparément.
