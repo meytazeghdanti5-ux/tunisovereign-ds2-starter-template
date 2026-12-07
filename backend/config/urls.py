@@ -22,6 +22,7 @@ from tunisovereign_core.api_rest import (
     SkillReviewCreateView,
     StudentRegistrationView,
     SubmissionAccessUpdateView,
+    DashboardEventsStreamView,
     DashboardEventsView,
 )
 from django.contrib import admin
@@ -67,5 +68,6 @@ urlpatterns = [
         name="submission-access-update",
     ),
     path("api/events/", DashboardEventsView.as_view(), name="dashboard-events"),
+    path("api/events/stream/", DashboardEventsStreamView.as_view(), name="dashboard-events-stream"),
     path("api/market-data/", MarketDataView.as_view(), name="market-data"),
 ] 
